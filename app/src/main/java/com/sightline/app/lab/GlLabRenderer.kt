@@ -55,6 +55,7 @@ class GlLabRenderer(
     private var fxProgram = 0
     private var sourceTex = 0
     private var curvesTex = 0
+    private var uploadedCurves: ToneCurves? = null
     private var lutTex = 0
     private var fboTex = 0
     private var fboId = 0
@@ -88,6 +89,9 @@ class GlLabRenderer(
         fxProgram = linkProgram(VERTEX_SHADER_SRC, loadRawString(context, R.raw.lab_fx))
         sourceTex = createTexture2D()
         curvesTex = createTexture2D()
+        uploadedCurves = null
+        bitmapDirty = true
+        lutDirty = true
         lutTex = createTexture3D()
         val fboArr = IntArray(1)
         GLES30.glGenFramebuffers(1, fboArr, 0)
@@ -121,7 +125,10 @@ class GlLabRenderer(
             activeRecipe ?: PhotoRecipe("default", "", 0L)
         }
         val adj = recipe.adjustments
-        uploadCurvesTexture(curvesTex, adj.curves)
+        if (uploadedCurves != adj.curves) {
+            uploadCurvesTexture(curvesTex, adj.curves)
+            uploadedCurves = adj.curves
+        }
 
         // Pass 1: Develop -> FBO
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fboId)

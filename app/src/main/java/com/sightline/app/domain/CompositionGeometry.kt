@@ -439,7 +439,7 @@ object CompositionGeometry {
     /**
      * Masks dynamic HUD strokes (horizon level bar, target ring, guiding vector, tracked corner
      * brackets, horizon ticks, and center aim reticle) in viewer-upright coordinates on top of an
-     * optional cached guide mask without mutating [baseMask].
+     * optional cached guide mask without mutating [baseMask]. A supplied [scratch] is overwritten.
      */
     fun applyHudExclusionMask(
         baseMask: BooleanArray?,
@@ -450,13 +450,15 @@ object CompositionGeometry {
         coaching: CoachingInstruction?,
         aiSuggestEnabled: Boolean,
         capturePxPerDp: Float? = null,
-        marginPx: Int = 3
+        marginPx: Int = 3,
+        scratch: BooleanArray? = null
     ): BooleanArray {
         val total = max(0, width * height)
-        val mask = if (baseMask != null && baseMask.size >= total) {
-            baseMask.copyOf(total)
-        } else {
-            BooleanArray(total)
+        val mask = if (scratch != null && scratch !== baseMask && scratch.size == total) scratch else BooleanArray(total)
+        if (baseMask != null && baseMask.size >= total) {
+            baseMask.copyInto(mask, endIndex = total)
+        } else if (mask === scratch) {
+            mask.fill(false)
         }
         if (width <= 0 || height <= 0) return mask
 

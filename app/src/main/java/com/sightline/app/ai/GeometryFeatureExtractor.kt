@@ -1,12 +1,10 @@
 package com.sightline.app.ai
 
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 data class GeometryFeatures(
     val bilateralSymmetry: Float = 0f,
@@ -32,6 +30,9 @@ data class GeometryFeatures(
  * never create false-positive horizons, symmetry, or diagonals.
  */
 object GeometryFeatureExtractor {
+    private val horizontalSlope = tan(Math.toRadians(70.0))
+    private val minDiagonalSlope = tan(Math.toRadians(22.0))
+    private val maxDiagonalSlope = tan(Math.toRadians(68.0))
 
     fun extract(
         luma: ByteArray,
@@ -140,19 +141,19 @@ object GeometryFeatureExtractor {
 
                 val gx = (-p00 + p20 - 2 * p01 + 2 * p21 - p02 + p22).toDouble()
                 val gy = (-p00 - 2 * p10 - p20 + p02 + 2 * p12 + p22).toDouble()
-                val mag = hypot(gx, gy)
-                if (mag < 24.0) continue
-
+                // Sobel components are bounded by 4 * 255, so squaring is exact.
+                val magnitudeSquared = gx * gx + gy * gy
+                if (magnitudeSquared < 24.0 * 24.0) continue
+                val mag = sqrt(magnitudeSquared)
                 totalEdgeEnergy += mag
 
-                // Edge orientation angle (tangent direction perpendicular to gradient)
-                // Gradient angle theta in [-pi, pi]
-                val gradAngleDeg = abs(atan2(gy, gx) * 180.0 / PI)
-                // Horizontal edge has vertical gradient (~90 deg)
-                if (gradAngleDeg in 70.0..110.0) {
+                // Fold all quadrants onto 0..90 degrees, preserving the 68..70 degree gap.
+                val ax = abs(gx)
+                val ay = abs(gy)
+                if (ay >= ax * horizontalSlope) {
                     horizEdgeEnergy += mag
                     rowH += mag.toFloat()
-                } else if (gradAngleDeg in 22.0..68.0 || gradAngleDeg in 112.0..158.0) {
+                } else if (ay >= ax * minDiagonalSlope && ay <= ax * maxDiagonalSlope) {
                     // Screen coordinates: Y points down.
                     // Top-left to bottom-right line (\) has gx and gy with opposite signs?
                     // Line y = x => f(x,y) = g(x - y) => df/dx = +g', df/dy = -g' => gx*gy < 0.

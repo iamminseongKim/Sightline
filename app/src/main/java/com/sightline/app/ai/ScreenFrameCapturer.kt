@@ -245,17 +245,19 @@ class ScreenFrameCapturer(
             val shouldSaveBeforeFrame =
                 state.pendingHuntNonce != prevHuntNonce || pendingPin != null
 
-            val result = analyzer.analyze(
-                fullLuma = fullLuma,
-                fullW = w,
-                fullH = h,
-                cropBitmap = cropBmp,
-                cropLuma = cropLuma,
-                cropPixels = cropPixels,
-                currentState = state,
-                pendingPinPoint = pendingPin,
-                capturePxPerDp = capturePxPerDp
-            )
+            val result = traceAnalysis("Sightline.overlayAnalysis") {
+                analyzer.analyze(
+                    fullLuma = fullLuma,
+                    fullW = w,
+                    fullH = h,
+                    cropBitmap = cropBmp,
+                    cropLuma = cropLuma,
+                    cropPixels = cropPixels,
+                    currentState = state,
+                    pendingPinPoint = pendingPin,
+                    capturePxPerDp = capturePxPerDp
+                )
+            }
 
             val saveDir = beforeScanDir
             if (shouldSaveBeforeFrame && saveDir != null) {

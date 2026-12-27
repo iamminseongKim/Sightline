@@ -39,6 +39,7 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleOwner
 import com.sightline.app.ai.PoseSuggestion
 import com.sightline.app.ai.SceneAnalyzer
+import com.sightline.app.ai.traceAnalysis
 import com.sightline.app.domain.CoachingInstruction
 import com.sightline.app.domain.HuntRecommendation
 import com.sightline.app.domain.NormPoint
@@ -926,21 +927,25 @@ class ProCameraController(
             pendingRepinPoint = null
             val selectedHunt = pendingSelectHuntCandidate
             pendingSelectHuntCandidate = null
-            val out = analyzer.analyze(
-                fullLuma = cachedUprightLuma,
-                fullW = aW,
-                fullH = aH,
-                cropBitmap = uprightBmp,
-                cropLuma = cachedUprightLuma,
-                cropPixels = cachedUprightPixels,
-                currentState = latestOverlayState.copy(aiSuggestEnabled = true),
-                pendingPinPoint = pin,
-                repinDirectedPoint = repin,
-                selectedHuntCandidate = selectedHunt,
-                skipDetectorsWhenLocked = skipDetectors
-            )
+            val out = traceAnalysis("Sightline.proAnalysis") {
+                analyzer.analyze(
+                    fullLuma = cachedUprightLuma,
+                    fullW = aW,
+                    fullH = aH,
+                    cropBitmap = uprightBmp,
+                    cropLuma = cachedUprightLuma,
+                    cropPixels = cachedUprightPixels,
+                    currentState = latestOverlayState.copy(aiSuggestEnabled = true, autoFitViewfinder = false),
+                    pendingPinPoint = pin,
+                    repinDirectedPoint = repin,
+                    selectedHuntCandidate = selectedHunt,
+                    skipDetectorsWhenLocked = skipDetectors
+                )
+            }
             if (out.huntCandidates.isNotEmpty()) {
-                saveScanBeforeFrame(uprightBmp, out.huntCandidates.first().box)
+                traceAnalysis("Sightline.scanJpeg") {
+                    saveScanBeforeFrame(uprightBmp, out.huntCandidates.first().box)
+                }
             }
             mainExecutor.execute {
                 if (out.huntCandidates.isNotEmpty()) {

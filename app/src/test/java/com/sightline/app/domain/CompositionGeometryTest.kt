@@ -10,6 +10,21 @@ import kotlin.math.roundToInt
 class CompositionGeometryTest {
 
     @Test
+    fun `reused mask clears old strokes and preserves the guide template`() {
+        val base = BooleanArray(120 * 200).also { it[3] = true }
+        val first = CompositionGeometry.applyHudExclusionMask(base, 120, 200, true, 25f, null, false)
+        assertTrue(first.count { it } > 1)
+        val next = CompositionGeometry.applyHudExclusionMask(base, 120, 200, false, 0f, null, false, scratch = first)
+        assertTrue(first === next)
+        assertTrue(next.contentEquals(base))
+        val cleared = CompositionGeometry.applyHudExclusionMask(null, 120, 200, false, 0f, null, false, scratch = next)
+        assertFalse(cleared.any { it })
+        assertTrue(base[3])
+        val resized = CompositionGeometry.applyHudExclusionMask(null, 32, 40, true, 0f, null, false, scratch = next)
+        assertEquals(32 * 40, resized.size)
+    }
+
+    @Test
     fun `rule of thirds produces exact 1_3 and 2_3 lines and 4 power points`() {
         val prim = CompositionGeometry.generate(CompositionRule.RULE_OF_THIRDS)
         assertEquals(4, prim.lines.size)

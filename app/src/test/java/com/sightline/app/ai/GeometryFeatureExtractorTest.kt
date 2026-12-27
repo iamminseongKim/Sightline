@@ -9,6 +9,27 @@ import kotlin.math.abs
 class GeometryFeatureExtractorTest {
 
     @Test
+    fun `edge thresholds preserve weak gradients and the gap between diagonal and horizontal bands`() {
+        // Only the center pixel has an unmasked five-point stencil. Its gradient is (2x, 2y).
+        val w = 32
+        val center = 16 * w + 16
+        val mask = BooleanArray(w * w) { true }
+        for (offset in listOf(0, 1, -1, w, -w)) mask[center + offset] = false
+        fun gradient(x: Int, y: Int): GeometryFeatures {
+            val luma = ByteArray(w * w)
+            luma[center + 1] = x.toByte()
+            luma[center + w] = y.toByte()
+            return GeometryFeatureExtractor.extract(luma, w, w, mask)
+        }
+        assertTrue(gradient(0, 11).horizonStrength == 0f)
+        assertTrue(gradient(0, 12).horizonStrength > 0f)
+        assertTrue(gradient(40, 98).diagonalEnergyRatio == 1f)
+        val gap = gradient(40, 104)
+        assertTrue(gap.diagonalEnergyRatio == 0f && gap.horizonStrength == 0f)
+        assertTrue(gradient(40, 110).horizonStrength > 0f)
+    }
+
+    @Test
     fun `high bilateral symmetry for horizontally mirrored pattern`() {
         val w = 96
         val h = 96

@@ -1,8 +1,8 @@
 package com.sightline.app.ai
 
 import android.graphics.Bitmap
+import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.face.Face
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
@@ -10,7 +10,6 @@ import com.google.mlkit.vision.label.ImageLabel
 import com.google.mlkit.vision.label.ImageLabeler
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
-import com.google.mlkit.vision.objects.DetectedObject
 import com.google.mlkit.vision.objects.ObjectDetection
 import com.google.mlkit.vision.objects.ObjectDetector
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
@@ -38,10 +37,12 @@ import com.sightline.app.domain.PoseJoint
 import com.sightline.app.domain.PoseMatchResult
 import com.sightline.app.domain.ViewfinderBounds
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 
 data class AnalysisOutput(
@@ -84,6 +85,9 @@ class SceneAnalyzer {
     private var lastMaskW: Int = 0
     private var lastMaskH: Int = 0
     private var cachedMask: BooleanArray? = null
+    private var hudScratch: BooleanArray? = null
+    private val sparePixels = AtomicReference<IntArray?>()
+    private val directExecutor = Executor { it.run() }
     private var rotLumaBuf: ByteArray = ByteArray(0)
     private var rotPixelsBuf: IntArray = IntArray(0)
     private var frameCounter: Int = 0
@@ -152,6 +156,8 @@ class SceneAnalyzer {
         selfieSegmenter?.close()
         selfieSegmenter = null
         cachedMask = null
+        hudScratch = null
+        sparePixels.set(null)
         coach.reset()
         patchTracker.clear()
         boundsSmoother.reset()
@@ -279,71 +285,48 @@ class SceneAnalyzer {
             horizonTiltDegrees = currentState.horizonTiltDegrees,
             coaching = currentState.coaching,
             aiSuggestEnabled = currentState.aiSuggestEnabled,
-            capturePxPerDp = capturePxPerDp
+            capturePxPerDp = capturePxPerDp,
+            scratch = hudScratch
         )
+        hudScratch = uprightMask
 
         val needsPose = currentState.coachMode == CoachMode.POSE || currentState.activePoseId != null
         val activePoseDetector = if (needsPose) ensurePoseDetector() else null
 
-        val fDetector = faceDetector
-        val oDetector = objectDetector
-        val labeler = imageLabeler
         val inputImage = InputImage.fromBitmap(cropBitmap, mlKitRot)
-
-        var facesResult: List<Face> = emptyList()
-        var objectsResult: List<DetectedObject> = emptyList()
-        var labelsResult: List<ImageLabel> = emptyList()
-        var poseDetection: Pose? = null
-        val latch = CountDownLatch(4)
-
-        if (fDetector != null) {
-            fDetector.process(inputImage)
-                .addOnSuccessListener { facesResult = it }
-                .addOnCompleteListener { latch.countDown() }
-        } else {
-            latch.countDown()
-        }
-
-        if (oDetector != null) {
-            oDetector.process(inputImage)
-                .addOnSuccessListener { objectsResult = it }
-                .addOnCompleteListener { latch.countDown() }
-        } else {
-            latch.countDown()
-        }
-
-        val runLabeler = (frameCounter % 4 == 0) || cachedLabels.isEmpty()
+        // Empty classifications are valid. Always refresh for an explicit scan.
+        val isHuntFrame = currentState.pendingHuntNonce != lastHuntNonce &&
+            (currentState.isDeviceSteady || deferredHuntFrames >= 6)
+        val runLabeler = frameCounter % 4 == 0 || isHuntFrame
         frameCounter++
-
-        if (labeler != null && runLabeler) {
-            labeler.process(inputImage)
-                .addOnSuccessListener {
-                    labelsResult = it
-                    cachedLabels = it
-                }
-                .addOnCompleteListener { latch.countDown() }
-        } else {
-            labelsResult = cachedLabels
-            latch.countDown()
+        val faces = faceDetector?.process(inputImage)
+        val objects = objectDetector?.process(inputImage)
+        val labels = if (runLabeler) imageLabeler?.process(inputImage) else null
+        val poseTask = activePoseDetector?.process(inputImage)
+        val detectors = listOfNotNull(faces, objects, labels, poseTask)
+        val latch = CountDownLatch(detectors.size)
+        detectors.forEach { task ->
+            task.addOnCompleteListener(directExecutor) { latch.countDown() }
         }
 
-        if (activePoseDetector != null) {
-            activePoseDetector.process(inputImage)
-                .addOnSuccessListener { poseDetection = it }
-                .addOnCompleteListener { latch.countDown() }
-        } else {
-            latch.countDown()
+        val geometry = traceAnalysis("Sightline.geometry") {
+            GeometryFeatureExtractor.extract(
+                luma = uprightLuma,
+                width = uprightW,
+                height = uprightH,
+                exclusionMask = uprightMask,
+                argb = uprightPixels
+            )
         }
 
-        val geometry = GeometryFeatureExtractor.extract(
-            luma = uprightLuma,
-            width = uprightW,
-            height = uprightH,
-            exclusionMask = uprightMask,
-            argb = uprightPixels
-        )
-
-        latch.await(800L, TimeUnit.MILLISECONDS)
+        traceAnalysis("Sightline.detectorWait") {
+            latch.await(800L, TimeUnit.MILLISECONDS)
+        }
+        // Read completed tasks once on the analysis thread. Late callbacks cannot change the cache.
+        val facesResult = faces.successfulResult().orEmpty()
+        val objectsResult = objects.successfulResult().orEmpty()
+        val poseDetection = poseTask.successfulResult()
+        labels.successfulResult()?.let { cachedLabels = it }
 
         val normFaces = facesResult.map { face ->
             val b = face.boundingBox
@@ -365,12 +348,9 @@ class SceneAnalyzer {
             val isEdgeSlab = (box.left <= 0.01f || box.right >= 0.99f) && box.area > 0.25f
             if (box.area in 0.015f..0.55f && !isEdgeSlab) box else null
         }
-        val sceneLabels = labelsResult.map { SceneLabel(it.text, it.confidence) }
+        val sceneLabels = cachedLabels.map { SceneLabel(it.text, it.confidence) }
 
         // Non-blocking async System-1 aesthetic pass on steady live frames:
-        // NEVER stalls live ML Kit / overlay capture (0 ms added to tracking latency).
-        val isHuntFrame = currentState.pendingHuntNonce != lastHuntNonce &&
-            (currentState.isDeviceSteady || deferredHuntFrames >= 6)
         if (!isHuntFrame && uprightPixels.isNotEmpty() && LiteRtSystemOneModels.isInitialized()) {
             val nimaMs = LiteRtSystemOneModels.lastNimaMs
             val liveStride = if (nimaMs > 90L) 10 else 6
@@ -379,7 +359,10 @@ class SceneAnalyzer {
                 liveNeuralBusy.compareAndSet(false, true)
             if (shouldDispatch) {
                 lastSystemOneFrame = frameCounter
-                val pixelsSnapshot = uprightPixels.copyOf()
+                // The worker exclusively owns the snapshot until inference completes.
+                val pixelsSnapshot = sparePixels.getAndSet(null)
+                    ?.takeIf { it.size == uprightPixels.size } ?: IntArray(uprightPixels.size)
+                uprightPixels.copyInto(pixelsSnapshot)
                 val snapW = uprightW
                 val snapH = uprightH
                 val exec = liveNeuralExecutor
@@ -387,14 +370,17 @@ class SceneAnalyzer {
                     runCatching {
                         exec.execute {
                             try {
-                                val (aes, _) = LiteRtSystemOneModels.runNima(
-                                    argb = pixelsSnapshot,
-                                    width = snapW,
-                                    height = snapH,
-                                    includeTechnical = false
-                                )
+                                val (aes, _) = traceAnalysis("Sightline.liveNima") {
+                                    LiteRtSystemOneModels.runNima(
+                                        argb = pixelsSnapshot,
+                                        width = snapW,
+                                        height = snapH,
+                                        includeTechnical = false
+                                    )
+                                }
                                 if (aes != null) cachedNimaAesthetic = aes
                             } finally {
+                                sparePixels.set(pixelsSnapshot)
                                 liveNeuralBusy.set(false)
                             }
                         }
@@ -435,7 +421,9 @@ class SceneAnalyzer {
                 } else {
                     deferredHuntFrames = 0
                     lastHuntNonce = currentState.pendingHuntNonce
-                    val (fgMask, fgW, fgH) = runOnDemandSegmentation(inputImage)
+                    val (fgMask, fgW, fgH) = traceAnalysis("Sightline.segmentation") {
+                        runOnDemandSegmentation(inputImage)
+                    }
                     // Fast <2ms Oklab saliency keeps Hunt snappy; NIMA re-ranks the top 3 framing windows.
                     val saliency = SaliencyMapExtractor.extract(uprightLuma, uprightPixels, uprightW, uprightH)
                     val fastSalientMetrics = SalientSubjectExtractor.extract(saliency.values, saliency.width, saliency.height)
@@ -456,20 +444,22 @@ class SceneAnalyzer {
                     } else {
                         null
                     }
-                    val found = WholeFrameHunter.huntTopCandidates(
-                        luma = uprightLuma,
-                        argb = uprightPixels,
-                        width = uprightW,
-                        height = uprightH,
-                        scene = sceneFeatures,
-                        maxCandidates = 3,
-                        saliencyMap = saliency,
-                        foregroundMask = fgMask,
-                        maskWidth = fgW,
-                        maskHeight = fgH,
-                        neuralSaliency = fastSalientMetrics,
-                        cropAestheticScorer = cropScorer
-                    )
+                    val found = traceAnalysis("Sightline.hunt") {
+                        WholeFrameHunter.huntTopCandidates(
+                            luma = uprightLuma,
+                            argb = uprightPixels,
+                            width = uprightW,
+                            height = uprightH,
+                            scene = sceneFeatures,
+                            maxCandidates = 3,
+                            saliencyMap = saliency,
+                            foregroundMask = fgMask,
+                            maskWidth = fgW,
+                            maskHeight = fgH,
+                            neuralSaliency = fastSalientMetrics,
+                            cropAestheticScorer = cropScorer
+                        )
+                    }
                     freshHuntCandidates = found
                     found.firstOrNull()?.also { rec ->
                         if (uprightPixels.isNotEmpty()) {
@@ -564,6 +554,8 @@ class SceneAnalyzer {
             huntCandidates = freshHuntCandidates
         )
     }
+
+    private fun <T> Task<T>?.successfulResult(): T? = if (this?.isSuccessful == true) result else null
 
     private fun rotatePixelsToUpright(src: IntArray, w: Int, h: Int, rot: Int): IntArray {
         if (rot == 0) return src
