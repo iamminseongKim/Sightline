@@ -62,6 +62,7 @@ enum class CaptureAspect(
     val rational: Rational
 ) {
     RATIO_3_4("3:4", 3f / 4f, Rational(3, 4)),
+    RATIO_4_5("4:5", 4f / 5f, Rational(4, 5)),
     RATIO_1_1("1:1", 1f, Rational(1, 1)),
     RATIO_9_16("9:16", 9f / 16f, Rational(9, 16)),
     RATIO_XPAN("65:24", 65f / 24f, Rational(65, 24));

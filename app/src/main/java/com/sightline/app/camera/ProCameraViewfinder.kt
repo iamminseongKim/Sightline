@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
 internal fun ProCameraViewfinderStage(
     modifier: Modifier,
     captureAspect: CaptureAspect,
+    instagramGuide: InstagramGuide?,
     previewView: GlCameraPreviewView,
     coachMode: CoachMode,
     poseTransform: PoseTransform,
@@ -264,6 +265,10 @@ internal fun ProCameraViewfinderStage(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx -> CompositionGridView(ctx).also(onGridViewCreated) }
             )
+
+            if (instagramGuide != null && !showBoxOverlay && !isHuntActive && activeManualFrame == null) {
+                InstagramOverlay(instagramGuide)
+            }
 
             if (focusPointPx != null) {
                 ProCameraFocusReticle(

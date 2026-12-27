@@ -250,4 +250,17 @@
     <string name="card_see">SEE</string>
     <string name="card_take">TAKE</string>
     <string name="card_footer">SIGHTLINE · OFFLINE FILM LAB</string>
+    <string name="ig_mode">Insta</string>
+    <string name="ig_exit">Insta ×</string>
+    <string name="ig_portrait">Portrait</string>
+    <string name="ig_full">Full body</string>
+    <string name="ig_cafe">Café</string>
+    <string name="ig_story">Story</string>
+    <string name="ig_reel">Reel cover</string>
+    <string name="ig_portrait_hint">Place one eye on either circle and leave room to look into.</string>
+    <string name="ig_full_hint">Fit the head and feet between the two lines.</string>
+    <string name="ig_cafe_hint">Place the cup in the large ring and a detail in the small one.</string>
+    <string name="ig_story_hint">Leave room above for text. Shading estimates app controls.</string>
+    <string name="ig_reel_hint">Keep faces clear of the shaded caption and icon areas.</string>
+    <string name="ig_raw">Turn off RAW to use Instagram framing.</string>
 </resources>

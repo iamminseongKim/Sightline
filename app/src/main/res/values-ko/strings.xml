@@ -249,4 +249,17 @@
     <string name="card_see">스캔</string>
     <string name="card_take">촬영</string>
     <string name="card_footer">SIGHTLINE · 오프라인 필름 암실</string>
+    <string name="ig_mode">인스타</string>
+    <string name="ig_exit">인스타 ×</string>
+    <string name="ig_portrait">인물</string>
+    <string name="ig_full">전신</string>
+    <string name="ig_cafe">카페</string>
+    <string name="ig_story">스토리</string>
+    <string name="ig_reel">릴스 표지</string>
+    <string name="ig_portrait_hint">한쪽 눈을 원에 맞추고 시선 쪽을 비워 보세요</string>
+    <string name="ig_full_hint">머리와 발끝을 위아래 선 안에 담아 보세요</string>
+    <string name="ig_cafe_hint">큰 원에 커피를, 작은 원에 디저트를 놓아 보세요</string>
+    <string name="ig_story_hint">위는 글자 자리로 비우세요. 음영은 앱 표시 예상 영역이에요</string>
+    <string name="ig_reel_hint">얼굴을 원에 맞추세요. 음영은 자막과 버튼 예상 영역이에요</string>
+    <string name="ig_raw">인스타 구도를 사용하려면 RAW를 꺼 주세요</string>
 </resources>

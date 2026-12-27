@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sightline.app.R
 import com.sightline.app.ai.FramingCoachEngine
 import com.sightline.app.ai.PoseSuggestion
 import com.sightline.app.data.OverlayStateHolder
@@ -113,9 +115,12 @@ fun ProCameraScreen(
     var hardwareZoom by remember { mutableFloatStateOf(1.0f) }
     var isScrubbingZoom by remember { mutableStateOf(false) }
 
-    var captureAspect by remember { mutableStateOf(CaptureAspect.RATIO_3_4) }
+    var standardAspect by remember { mutableStateOf(CaptureAspect.RATIO_3_4) }
+    var instagramGuide by remember { mutableStateOf<InstagramGuide?>(null) }
+    val captureAspect = instagramGuide?.aspect ?: standardAspect
     var activeRule by remember { mutableStateOf(CompositionRule.RULE_OF_THIRDS) }
-    var showGuideLines by remember { mutableStateOf(true) }
+    var standardGrid by remember { mutableStateOf(true) }
+    val showGuideLines = instagramGuide == null && standardGrid
 
     var showExposurePanel by remember { mutableStateOf(false) }
     var exposureTab by remember { mutableStateOf(ExposureTab.AUTO) }
@@ -693,15 +698,24 @@ fun ProCameraScreen(
             autoZoomEnabled = autoZoomEnabled,
             timerSeconds = timerSeconds,
             onToggleRawDng = { controller.setRawDngEnabled(!capabilities.isRawDngEnabled) },
-            onCycleAspect = { captureAspect = captureAspect.next() },
+            instagramActive = instagramGuide != null,
+            onToggleInstagram = {
+                if (capabilities.isRawDngEnabled) {
+                    Toast.makeText(context, R.string.ig_raw, Toast.LENGTH_SHORT).show()
+                } else {
+                    exitDirectedLock(resetZoom = true)
+                    instagramGuide = if (instagramGuide == null) InstagramGuide.PORTRAIT else null
+                }
+            },
+            onCycleAspect = { standardAspect = standardAspect.next() },
             onCycleGrid = {
                 if (!showGuideLines) {
-                    showGuideLines = true
+                    standardGrid = true
                     activeRule = CompositionRule.RULE_OF_THIRDS
                 } else {
                     val entries = CompositionRule.entries
                     val idx = entries.indexOf(activeRule)
-                    if (idx == entries.lastIndex) showGuideLines = false else activeRule = entries[idx + 1]
+                    if (idx == entries.lastIndex) standardGrid = false else activeRule = entries[idx + 1]
                 }
             },
             onToggleAutoZoom = {
@@ -718,12 +732,22 @@ fun ProCameraScreen(
             }
         )
 
+        instagramGuide?.let { selected ->
+            InstagramGuidePicker(selected) { next ->
+                if (next != selected) {
+                    exitDirectedLock(resetZoom = true)
+                    instagramGuide = next
+                }
+            }
+        }
+
         ProCameraViewfinderStage(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             captureAspect = captureAspect,
+            instagramGuide = instagramGuide,
             previewView = previewView,
             coachMode = coachMode,
             poseTransform = poseTransform,

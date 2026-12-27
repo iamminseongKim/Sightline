@@ -2,6 +2,8 @@ package com.sightline.app.camera
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -151,6 +153,8 @@ internal fun ProCameraQuickControlsBar(
     autoZoomEnabled: Boolean,
     timerSeconds: Int,
     onToggleRawDng: () -> Unit,
+    instagramActive: Boolean,
+    onToggleInstagram: () -> Unit,
     onCycleAspect: () -> Unit,
     onCycleGrid: () -> Unit,
     onToggleAutoZoom: () -> Unit,
@@ -186,26 +190,34 @@ internal fun ProCameraQuickControlsBar(
             }
         }
         Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (capabilities.supportsRawDng) {
+            QuickInstrumentPill(
+                text = stringResource(if (instagramActive) R.string.ig_exit else R.string.ig_mode),
+                active = instagramActive,
+                onClick = onToggleInstagram
+            )
+            if (!instagramActive && capabilities.supportsRawDng) {
                 QuickInstrumentPill(
                     text = "RAW",
                     active = capabilities.isRawDngEnabled,
                     onClick = onToggleRawDng
                 )
             }
-            QuickInstrumentPill(
-                text = captureAspect.label,
-                active = captureAspect != CaptureAspect.RATIO_3_4,
-                onClick = onCycleAspect
-            )
-            QuickInstrumentPill(
-                text = if (showGuideLines) displayText(activeRule.shortLabel) else stringResource(R.string.grid_off),
-                active = showGuideLines,
-                onClick = onCycleGrid
-            )
+            if (!instagramActive) {
+                QuickInstrumentPill(
+                    text = captureAspect.label,
+                    active = captureAspect != CaptureAspect.RATIO_3_4,
+                    onClick = onCycleAspect
+                )
+                QuickInstrumentPill(
+                    text = if (showGuideLines) displayText(activeRule.shortLabel) else stringResource(R.string.grid_off),
+                    active = showGuideLines,
+                    onClick = onCycleGrid
+                )
+            }
             if (AutoZoomPolicy.canAutoZoom(
                     stops = capabilities.zoomStops,
                     captureMp = capabilities.mainCaptureMegapixels,
