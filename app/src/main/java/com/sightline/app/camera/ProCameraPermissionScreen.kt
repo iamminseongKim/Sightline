@@ -1,5 +1,7 @@
 package com.sightline.app.camera
 
+import androidx.compose.ui.res.stringResource
+import com.sightline.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,12 +52,12 @@ internal fun ProCameraPermissionGate(
         ) {
             TactileIconButton(
                 icon = SightlineIcons.FilmStrip,
-                contentDescription = "Open Darkroom",
+                contentDescription = stringResource(R.string.open_darkroom),
                 onClick = onOpenDarkroom
             )
             TactileIconButton(
                 icon = SightlineIcons.Viewfinder,
-                contentDescription = "Stock Camera Overlay",
+                contentDescription = stringResource(R.string.stock_overlay),
                 onClick = onOpenOverlayHub
             )
         }
@@ -80,11 +82,11 @@ internal fun ProCameraPermissionGate(
                 )
             }
             Text(
-                text = "Pro Rangefinder Cam",
+                text = stringResource(R.string.camera_title),
                 style = SightlineTypography.sectionSerif(24.sp)
             )
             Text(
-                text = "Preview 16 Oklab film LUTs live, shoot manual shutter & ISO, sculpt pose guides, and hand captures straight into the Darkroom.",
+                text = stringResource(R.string.camera_intro),
                 fontSize = 13.5.sp,
                 color = SightlineColors.WarmStone,
                 lineHeight = 19.sp
@@ -107,7 +109,7 @@ internal fun ProCameraPermissionGate(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    "Allow Camera Access",
+                    stringResource(R.string.camera_allow),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SightlineColors.Obsidian

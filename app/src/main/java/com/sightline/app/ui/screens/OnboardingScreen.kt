@@ -1,5 +1,7 @@
 package com.sightline.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.sightline.app.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -85,7 +87,7 @@ fun OnboardingScreen(
             }
             if (pagerState.currentPage < pageCount - 1) {
                 Text(
-                    text = "Skip",
+                    text = stringResource(R.string.skip),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = SightlineColors.WarmStone,
@@ -159,7 +161,7 @@ fun OnboardingScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (isLast) "Start Shooting" else "Next",
+                    text = if (isLast) stringResource(R.string.start_shooting) else stringResource(R.string.next),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SightlineColors.Obsidian
@@ -231,7 +233,7 @@ private fun IntroSlideWelcome() {
                             .background(SightlineColors.LockGreen)
                     )
                     Text(
-                        text = "Take the shot",
+                        text = stringResource(R.string.take_shot),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = SightlineColors.LockGreen
@@ -250,15 +252,15 @@ private fun IntroSlideWelcome() {
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "100% OFFLINE · PRIVATE",
+                text = stringResource(R.string.offline_private),
                 style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber, FontWeight.Bold)
             )
             Text(
-                text = "Your second pair of eyes for better photos",
+                text = stringResource(R.string.welcome_title),
                 style = SightlineTypography.displaySerif(28.sp)
             )
             Text(
-                text = "Sightline helps you frame the shot live, scores your photo offline, and lets you finish it like film — without ever uploading anything.",
+                text = stringResource(R.string.welcome_body),
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 color = SightlineColors.WarmStone
@@ -272,15 +274,15 @@ private fun IntroSlideAutoScanBox() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "HOW FRAMING WORKS",
+                text = stringResource(R.string.framing),
                 style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber, FontWeight.Bold)
             )
             Text(
-                text = "Auto, Scan & Box do different jobs",
+                text = stringResource(R.string.framing_title),
                 style = SightlineTypography.displaySerif(26.sp)
             )
             Text(
-                text = "Pick the one that matches what you need in the moment:",
+                text = stringResource(R.string.framing_body),
                 fontSize = 13.5.sp,
                 color = SightlineColors.WarmStone
             )
@@ -288,24 +290,24 @@ private fun IntroSlideAutoScanBox() {
 
         FeatureExplainCard(
             icon = SightlineIcons.Viewfinder,
-            badge = "AUTO",
+            badge = stringResource(R.string.auto_badge),
             accent = SightlineColors.Ivory,
-            title = "Live framing coach",
-            body = "Just point your phone. Sightline watches in real time, spots faces, horizons, symmetry or objects, and tells you how to tilt or pan until it locks green."
+            title = stringResource(R.string.auto_title),
+            body = stringResource(R.string.auto_body)
         )
         FeatureExplainCard(
             icon = SightlineIcons.Crosshair,
-            badge = "SCAN",
+            badge = stringResource(R.string.scan_badge),
             accent = SightlineColors.FilmAmber,
-            title = "AI hunts the best shots for you",
-            body = "Not sure what to shoot in a busy scene? Tap Scan once — AI checks the whole frame, suggests up to 3 hidden compositions with zoom advice and scores, and guides you in."
+            title = stringResource(R.string.scan_title),
+            body = stringResource(R.string.scan_body)
         )
         FeatureExplainCard(
             icon = SightlineIcons.CropBox,
-            badge = "BOX",
+            badge = stringResource(R.string.box_badge),
             accent = SightlineColors.LockGreen,
-            title = "You draw the exact frame",
-            body = "Already see the crop you want? Tap Box, draw a rectangle around anything, and Sightline locks onto it and guides you until it fills your shot."
+            title = stringResource(R.string.box_title),
+            body = stringResource(R.string.box_body)
         )
     }
 }
@@ -315,15 +317,15 @@ private fun IntroSlidePoseAndOverlay() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "TWO WAYS TO SHOOT",
+                text = stringResource(R.string.shooting_options),
                 style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber, FontWeight.Bold)
             )
             Text(
-                text = "Pose Coach & Stock Camera Overlay",
+                text = stringResource(R.string.pose_overlay_title),
                 style = SightlineTypography.displaySerif(26.sp)
             )
             Text(
-                text = "Use the built-in Pro Cam, or float Sightline right over your phone's own camera app.",
+                text = stringResource(R.string.pose_overlay_body),
                 fontSize = 13.5.sp,
                 color = SightlineColors.WarmStone
             )
@@ -331,17 +333,17 @@ private fun IntroSlidePoseAndOverlay() {
 
         FeatureExplainCard(
             icon = SightlineIcons.PersonPose,
-            badge = "POSE",
+            badge = stringResource(R.string.pose_badge),
             accent = SightlineColors.FilmAmber,
-            title = "Guided portraits made easy",
-            body = "Choose from 22 silhouettes suggested for your scene. Limbs light up green as your subject matches the pose."
+            title = stringResource(R.string.pose_title),
+            body = stringResource(R.string.pose_body)
         )
         FeatureExplainCard(
             icon = SightlineIcons.GridRule,
-            badge = "OVERLAY",
+            badge = stringResource(R.string.overlay_badge),
             accent = SightlineColors.Ivory,
-            title = "Keep your stock camera's HDR & lenses",
-            body = "Open the Overlay tab to float a tiny translucent pill over Samsung, Xiaomi, Pixel or GCam — you get your phone's full camera quality plus Sightline's live guides."
+            title = stringResource(R.string.overlay_title),
+            body = stringResource(R.string.overlay_body)
         )
     }
 }
@@ -381,7 +383,7 @@ private fun IntroSlideCritiqueAndDarkroom() {
                             )
                         }
                         Text(
-                            text = "STRONG · +24 VS SCAN",
+                            text = stringResource(R.string.strong_score),
                             style = SightlineTypography.monoMeta(10.sp, SightlineColors.Ivory, FontWeight.SemiBold)
                         )
                     }
@@ -400,7 +402,7 @@ private fun IntroSlideCritiqueAndDarkroom() {
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
-                            text = "Auto-Fix",
+                            text = stringResource(R.string.auto_fix),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SightlineColors.Obsidian
@@ -408,24 +410,24 @@ private fun IntroSlideCritiqueAndDarkroom() {
                     }
                 }
 
-                MiniScoreBar("Composition", 92, SightlineColors.LockGreen)
-                MiniScoreBar("Aesthetics", 88, SightlineColors.LockGreen)
-                MiniScoreBar("Light & Color", 84, SightlineColors.LockGreen)
-                MiniScoreBar("Technical", 86, SightlineColors.LockGreen)
+                MiniScoreBar(stringResource(R.string.composition), 92, SightlineColors.LockGreen)
+                MiniScoreBar(stringResource(R.string.aesthetics), 88, SightlineColors.LockGreen)
+                MiniScoreBar(stringResource(R.string.light_color), 84, SightlineColors.LockGreen)
+                MiniScoreBar(stringResource(R.string.technical), 86, SightlineColors.LockGreen)
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "DARKROOM & CRITIQUE",
+                text = stringResource(R.string.critique),
                 style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber, FontWeight.Bold)
             )
             Text(
-                text = "Instant offline critique & film looks",
+                text = stringResource(R.string.critique_title),
                 style = SightlineTypography.displaySerif(26.sp)
             )
             Text(
-                text = "Every shot opens in the Darkroom with a calibrated 0–100 score, plain-English notes on what worked or what to fix, 1-tap Auto-Fix, and 16 film stocks.",
+                text = stringResource(R.string.critique_body),
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 color = SightlineColors.WarmStone

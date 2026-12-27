@@ -1,5 +1,9 @@
 package com.sightline.app.camera
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
+import com.sightline.app.R
+import com.sightline.app.ui.coachHeadline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +54,7 @@ internal fun ProCameraTopInstrumentBar(
         ) {
             TactileIconButton(
                 icon = SightlineIcons.FilmStrip,
-                contentDescription = "Open Darkroom",
+                contentDescription = stringResource(R.string.open_darkroom),
                 containerColor = SightlineColors.SurfaceLow,
                 onClick = onOpenDarkroom
             )
@@ -81,7 +85,7 @@ internal fun ProCameraTopInstrumentBar(
                         )
                 )
                 Text(
-                    text = coaching.headline,
+                    text = coachHeadline(coaching.headline, LocalConfiguration.current.locales[0].language),
                     color = if (coaching.status == CoachStatus.LOCKED) SightlineColors.LockGreen else SightlineColors.Ivory,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -112,20 +116,20 @@ internal fun ProCameraTopInstrumentBar(
         ) {
             TactileIconButton(
                 icon = SightlineIcons.Viewfinder,
-                contentDescription = "Stock Camera Overlay",
+                contentDescription = stringResource(R.string.stock_overlay),
                 containerColor = SightlineColors.SurfaceLow,
                 onClick = onOpenOverlayHub
             )
             TactileIconButton(
                 icon = if (flashOn) SightlineIcons.FlashOn else SightlineIcons.FlashOff,
-                contentDescription = "Toggle Flash",
+                contentDescription = stringResource(R.string.flash),
                 active = flashOn,
                 containerColor = SightlineColors.SurfaceLow,
                 onClick = onToggleFlash
             )
             TactileIconButton(
                 icon = SightlineIcons.FlipCamera,
-                contentDescription = "Flip Camera",
+                contentDescription = stringResource(R.string.flip),
                 containerColor = SightlineColors.SurfaceLow,
                 onClick = onFlipCamera
             )
@@ -197,7 +201,7 @@ internal fun ProCameraQuickControlsBar(
                 onClick = onCycleAspect
             )
             QuickInstrumentPill(
-                text = if (showGuideLines) activeRule.shortLabel else "Grid Off",
+                text = if (showGuideLines) activeRule.shortLabel else stringResource(R.string.grid_off),
                 active = showGuideLines,
                 onClick = onCycleGrid
             )
@@ -208,13 +212,13 @@ internal fun ProCameraQuickControlsBar(
                 )
             ) {
                 QuickInstrumentPill(
-                    text = "Auto Z",
+                    text = stringResource(R.string.auto_z),
                     active = autoZoomEnabled,
                     onClick = onToggleAutoZoom
                 )
             }
             QuickInstrumentPill(
-                text = if (timerSeconds == 0) "Timer" else "${timerSeconds}s",
+                text = if (timerSeconds == 0) stringResource(R.string.timer) else "${timerSeconds}s",
                 active = timerSeconds > 0,
                 onClick = onCycleTimer
             )

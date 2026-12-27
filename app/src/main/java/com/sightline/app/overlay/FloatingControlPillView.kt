@@ -1,5 +1,7 @@
 package com.sightline.app.overlay
 
+import com.sightline.app.R
+import com.sightline.app.ui.coachHeadline
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -121,7 +123,7 @@ class FloatingControlPillView(
         // 0. Minimal Ghost Mode side-edge nub (38dp circle with glowing status dot)
         ghostNub = FrameLayout(context).apply {
             background = ghostNubDrawable
-            contentDescription = "Expand Sightline HUD"
+            contentDescription = resources.getString(R.string.expand)
         }
         ghostDot = View(context).apply {
             background = ghostDotDrawable
@@ -150,7 +152,7 @@ class FloatingControlPillView(
         }
 
         headlineText = TextView(context).apply {
-            text = "Optical Guides · Level"
+            text = resources.getString(R.string.optical_level)
             setTextColor(COLOR_IVORY)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -174,7 +176,7 @@ class FloatingControlPillView(
         }
 
         modeChip = TextView(context).apply {
-            text = "Tools ▾"
+            text = resources.getString(R.string.tools)
             setTextColor(COLOR_IVORY)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -195,7 +197,7 @@ class FloatingControlPillView(
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
             gravity = Gravity.CENTER
-            contentDescription = "Minimize to Ghost Nub"
+            contentDescription = resources.getString(R.string.collapse)
             setPadding(dp(6), dp(2), dp(4), dp(2))
             setOnClickListener {
                 expandedFromGhost = false
@@ -248,11 +250,11 @@ class FloatingControlPillView(
             gravity = Gravity.CENTER
         }
         val curatedModes = listOf(
-            CoachMode.AUTO to "Auto",
-            CoachMode.PORTRAIT to "Portrait",
-            CoachMode.LANDSCAPE to "Land",
-            CoachMode.CENTER to "Sym",
-            CoachMode.POSE to "Pose"
+            CoachMode.AUTO to resources.getString(R.string.mode_auto_label),
+            CoachMode.PORTRAIT to resources.getString(R.string.mode_portrait_label),
+            CoachMode.LANDSCAPE to resources.getString(R.string.land_short),
+            CoachMode.CENTER to resources.getString(R.string.sym_short),
+            CoachMode.POSE to resources.getString(R.string.mode_pose_label)
         )
         curatedModes.forEachIndexed { idx, (mode, shortName) ->
             val bg = pillDrawable(COLOR_CHIP_DARKER, Color.TRANSPARENT, 11f)
@@ -291,7 +293,7 @@ class FloatingControlPillView(
             }
             onExpandedStateChanged()
         }
-        boxChip = makeUtilChip("▢ Box", boxDrawable) {
+        boxChip = makeUtilChip(resources.getString(R.string.box), boxDrawable) {
             drawerOpen = false
             modeDrawer.visibility = View.GONE
             if (!lastAiEnabled) {
@@ -315,10 +317,10 @@ class FloatingControlPillView(
         xpanChip = makeUtilChip("65:24", xpanDrawable) {
             onToggleXPanMatte()
         }
-        poseCycleChip = makeUtilChip("⚲ Pose", poseCycleDrawable) {
+        poseCycleChip = makeUtilChip(resources.getString(R.string.pose_control), poseCycleDrawable) {
             onCyclePose()
         }
-        labChip = makeUtilChip("◈ Lab", labDrawable) {
+        labChip = makeUtilChip(resources.getString(R.string.lab), labDrawable) {
             drawerOpen = false
             modeDrawer.visibility = View.GONE
             onOpenLab()
@@ -395,6 +397,8 @@ class FloatingControlPillView(
             onExpandedStateChanged()
         }
 
+        val headline = coachHeadline(coaching.headline, resources.configuration.locales[0].language)
+
         // Update Ghost Nub status dot + border subtly
         val ghostDotColor = when {
             state.aiSuggestEnabled && coaching.status == CoachStatus.LOCKED -> COLOR_LOCK_GREEN
@@ -415,10 +419,10 @@ class FloatingControlPillView(
             val isLevelOk = state.isHorizonLevel
             mainCapsuleDrawable.setStroke(dp(1), if (isLevelOk) COLOR_BORDER_GREEN else COLOR_BORDER_IDLE)
             statusDotDrawable.setColor(if (isLevelOk) COLOR_LOCK_GREEN else COLOR_AMBER)
-            headlineText.text = coaching.headline
+            headlineText.text = headline
             headlineText.setTextColor(if (isLevelOk) COLOR_LOCK_GREEN else COLOR_IVORY)
             pickButton.visibility = View.GONE
-            modeChip.text = "Tools ▾"
+            modeChip.text = resources.getString(R.string.tools)
             modeChip.setTextColor(COLOR_IVORY)
             modeChipDrawable.setColor(COLOR_CHIP_DARK)
             pauseAiChip.visibility = View.GONE
@@ -426,14 +430,14 @@ class FloatingControlPillView(
         } else {
             pickButton.visibility = View.VISIBLE
             pauseAiChip.visibility = View.VISIBLE
-            styleUtilChip(huntChip, huntDrawable, active = false, label = "✦ Scan")
+            styleUtilChip(huntChip, huntDrawable, active = false, label = resources.getString(R.string.scan))
             when {
                 state.isSubjectPickMode -> {
                     mainCapsuleDrawable.setStroke(dp(1), COLOR_BORDER_AMBER)
                     statusDotDrawable.setColor(COLOR_AMBER)
-                    headlineText.text = "Tap subject to lock"
+                    headlineText.text = resources.getString(R.string.pick)
                     headlineText.setTextColor(COLOR_IVORY)
-                    pickButton.text = "Cancel"
+                    pickButton.text = resources.getString(R.string.cancel)
                     pickButton.setTextColor(COLOR_OBSIDIAN)
                     pickButtonDrawable.setColor(COLOR_AMBER)
                 }
@@ -442,12 +446,12 @@ class FloatingControlPillView(
                     mainCapsuleDrawable.setStroke(dp(1), if (isLocked) COLOR_BORDER_GREEN else COLOR_BORDER_AMBER)
                     statusDotDrawable.setColor(if (isLocked) COLOR_LOCK_GREEN else COLOR_AMBER)
                     headlineText.text = if (isLocked && coaching.shotScore != null) {
-                        "${coaching.headline} · ${coaching.shotScore}"
+                        "$headline · ${coaching.shotScore}"
                     } else {
-                        coaching.headline
+                        headline
                     }
                     headlineText.setTextColor(if (isLocked) COLOR_LOCK_GREEN else COLOR_IVORY)
-                    pickButton.text = "× Pin"
+                    pickButton.text = resources.getString(R.string.unpin)
                     pickButton.setTextColor(COLOR_OBSIDIAN)
                     pickButtonDrawable.setColor(COLOR_IVORY)
                 }
@@ -468,9 +472,9 @@ class FloatingControlPillView(
                     )
                     statusDotDrawable.setColor(dotColor)
                     headlineText.text = if (isLocked && coaching.shotScore != null) {
-                        "${coaching.headline} · ${coaching.shotScore}"
+                        "$headline · ${coaching.shotScore}"
                     } else {
-                        coaching.headline
+                        headline
                     }
                     headlineText.setTextColor(if (isLocked) COLOR_LOCK_GREEN else COLOR_IVORY)
                     pickButton.text = "◎"
@@ -485,12 +489,12 @@ class FloatingControlPillView(
                 state.coachMode.label
             }
             val compactTag = when (rawLabel) {
-                "Portrait" -> "Face ▾"
-                "Landscape" -> "Land ▾"
-                "Center" -> "Sym ▾"
-                "Object" -> "Obj ▾"
-                "Pose" -> "Pose ▾"
-                else -> "Auto ▾"
+                "Portrait" -> resources.getString(R.string.face)
+                "Landscape" -> resources.getString(R.string.land)
+                "Center" -> resources.getString(R.string.sym)
+                "Object" -> resources.getString(R.string.obj)
+                "Pose" -> resources.getString(R.string.pose_chip)
+                else -> resources.getString(R.string.auto_chip)
             }
             modeChip.text = compactTag
             modeChip.setTextColor(COLOR_IVORY)
@@ -526,7 +530,7 @@ class FloatingControlPillView(
             view = boxChip,
             bg = boxDrawable,
             active = state.isManualFrameMode || state.activeManualFrame != null,
-            label = "▢ Box"
+            label = resources.getString(R.string.box)
         )
         poseCycleChip.visibility = if (state.coachMode == CoachMode.POSE) View.VISIBLE else View.GONE
     }

@@ -1,5 +1,6 @@
 package com.sightline.app
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -235,13 +236,11 @@ private fun SightlineRoot(
         activeTab = HomeTab.PRO_CAM
     }
 
-    val dockItems = remember {
-        listOf(
-            NavDockItem("Overlay", SightlineIcons.Viewfinder),
-            NavDockItem("Darkroom", SightlineIcons.FilmStrip),
-            NavDockItem("Pro Cam", SightlineIcons.CameraAperture)
-        )
-    }
+    val dockItems = listOf(
+        NavDockItem(stringResource(R.string.overlay), SightlineIcons.Viewfinder),
+        NavDockItem(stringResource(R.string.darkroom), SightlineIcons.FilmStrip),
+        NavDockItem(stringResource(R.string.pro_cam), SightlineIcons.CameraAperture)
+    )
 
     Box(
         modifier = Modifier

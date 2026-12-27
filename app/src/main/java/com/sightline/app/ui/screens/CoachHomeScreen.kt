@@ -1,5 +1,7 @@
 package com.sightline.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.sightline.app.R
 import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
@@ -198,12 +200,12 @@ fun CoachHomeScreen(
                             .background(SightlineColors.LeicaRed)
                     )
                     Text(
-                        text = "Overlay",
+                        text = stringResource(R.string.overlay),
                         style = SightlineTypography.displaySerif(30.sp)
                     )
                 }
                 Text(
-                    text = "Ghost-mode guides & optional AI over your stock camera",
+                    text = stringResource(R.string.overlay_intro),
                     fontSize = 13.sp,
                     color = SightlineColors.WarmStone
                 )
@@ -223,7 +225,7 @@ fun CoachHomeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "? Guide",
+                        text = stringResource(R.string.guide),
                         maxLines = 1,
                         softWrap = false,
                         style = SightlineTypography.monoMeta(
@@ -255,7 +257,7 @@ fun CoachHomeScreen(
                             .background(if (state.isOverlayRunning) SightlineColors.LockGreen else SightlineColors.FilmAmber)
                     )
                     Text(
-                        text = if (state.isOverlayRunning) "LIVE HUD" else "OFFLINE",
+                        text = if (state.isOverlayRunning) stringResource(R.string.live) else stringResource(R.string.offline),
                         maxLines = 1,
                         softWrap = false,
                         style = SightlineTypography.monoMeta(
@@ -297,13 +299,13 @@ fun CoachHomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${state.coachMode.label.uppercase()} · 60HZ GYRO",
+                        text = "${state.coachMode.localizedLabel().uppercase()} · 60HZ GYRO",
                         maxLines = 1,
                         softWrap = false,
                         style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber)
                     )
                     Text(
-                        text = state.coachMode.hint,
+                        text = state.coachMode.localizedHint(),
                         fontSize = 11.5.sp,
                         color = SightlineColors.WarmStone,
                         maxLines = 1,
@@ -343,7 +345,7 @@ fun CoachHomeScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = if (state.isOverlayRunning) "Open Stock Camera" else "Start Optical Guides",
+                            text = if (state.isOverlayRunning) stringResource(R.string.open_stock) else stringResource(R.string.start_guides),
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SightlineColors.Obsidian
@@ -354,7 +356,7 @@ fun CoachHomeScreen(
                 if (state.isOverlayRunning) {
                     TactileIconButton(
                         icon = SightlineIcons.StopSquare,
-                        contentDescription = "Stop Overlay",
+                        contentDescription = stringResource(R.string.stop_overlay),
                         containerColor = SightlineColors.SurfaceMid,
                         activeColor = SightlineColors.LeicaRed,
                         active = true,
@@ -382,20 +384,20 @@ fun CoachHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = if (state.aiSuggestEnabled) "Live AI Vision Active" else "+ Live AI Vision",
+                        text = if (state.aiSuggestEnabled) stringResource(R.string.ai_on) else stringResource(R.string.ai_start),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SightlineColors.FilmAmber
                     )
                     Text(
-                        text = "Adds AI Hunt & subject tracking over stock camera (uses screen capture)",
+                        text = stringResource(R.string.ai_detail),
                         fontSize = 11.sp,
                         color = SightlineColors.WarmStone
                     )
                 }
                 Icon(
                     imageVector = SightlineIcons.Crosshair,
-                    contentDescription = "Start Live AI Vision",
+                    contentDescription = stringResource(R.string.start_ai),
                     tint = SightlineColors.FilmAmber,
                     modifier = Modifier.size(18.dp)
                 )
@@ -405,15 +407,15 @@ fun CoachHomeScreen(
         // Permissions notice (only if missing)
         if (!hasOverlayPerm) {
             PermissionBanner(
-                title = "Display over camera apps",
-                subtitle = "Required once so Sightline floats above your OEM camera.",
+                title = stringResource(R.string.overlay_permission),
+                subtitle = stringResource(R.string.overlay_reason),
                 onAllow = ::openOverlayPermissionSettings
             )
         }
         if (!hasNotifPerm) {
             PermissionBanner(
-                title = "Coach notification toggle",
-                subtitle = "Lets you pause or stop the HUD from your shade.",
+                title = stringResource(R.string.notification_permission),
+                subtitle = stringResource(R.string.notification_reason),
                 onAllow = ::requestNotificationPermission
             )
         }
@@ -421,7 +423,7 @@ fun CoachHomeScreen(
         // Shooting Modes Strip with crisp vector icons
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "SHOOTING MODE",
+                text = stringResource(R.string.shooting_mode),
                 style = SightlineTypography.labelCaps()
             )
 
@@ -455,7 +457,7 @@ fun CoachHomeScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = mode.label,
+                            text = mode.localizedLabel(),
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) SightlineColors.Ivory else SightlineColors.WarmStone
@@ -477,11 +479,11 @@ fun CoachHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "VIEWFINDER INSTRUMENTS",
+                    text = stringResource(R.string.viewfinder),
                     style = SightlineTypography.labelCaps()
                 )
                 DarkroomToggleRow(
-                    title = "Ghost edge pill (clutter-free)",
+                    title = stringResource(R.string.ghost),
                     checked = state.ghostMode,
                     onCheckedChange = { OverlayStateHolder.setGhostMode(it) }
                 )
@@ -492,7 +494,7 @@ fun CoachHomeScreen(
                         .background(SightlineColors.Hairline)
                 )
                 DarkroomToggleRow(
-                    title = "65:24 XPan panoramic matte",
+                    title = stringResource(R.string.xpan),
                     checked = state.showXPanMatte,
                     onCheckedChange = { OverlayStateHolder.setShowXPanMatte(it) }
                 )
@@ -503,7 +505,7 @@ fun CoachHomeScreen(
                         .background(SightlineColors.Hairline)
                 )
                 DarkroomToggleRow(
-                    title = "Rule-of-thirds guide lines",
+                    title = stringResource(R.string.thirds),
                     checked = state.showGuideLines,
                     onCheckedChange = { OverlayStateHolder.setShowGuideLines(it) }
                 )
@@ -514,13 +516,13 @@ fun CoachHomeScreen(
                         .background(SightlineColors.Hairline)
                 )
                 DarkroomToggleRow(
-                    title = "Tactile haptic on shot lock",
+                    title = stringResource(R.string.haptic),
                     checked = state.hapticLockEnabled,
                     onCheckedChange = { OverlayStateHolder.setHapticLockEnabled(it) }
                 )
 
                 if (state.coachMode == CoachMode.POSE || state.activePoseId != null) {
-                    val poseName = PoseCatalog.byId(state.activePoseId)?.name ?: "Pose"
+                    val poseName = PoseCatalog.byId(state.activePoseId)?.name ?: stringResource(R.string.pose)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -535,7 +537,7 @@ fun CoachHomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("ACTIVE POSE", style = SightlineTypography.labelCaps(9.5.sp))
+                            Text(stringResource(R.string.active_pose), style = SightlineTypography.labelCaps(9.5.sp))
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(poseName, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = SightlineColors.Ivory)
                         }
@@ -550,7 +552,7 @@ fun CoachHomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Next Pose",
+                                text = stringResource(R.string.next_pose),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SightlineColors.FilmAmber
@@ -558,7 +560,7 @@ fun CoachHomeScreen(
                         }
                     }
                     PrecisionDialSlider(
-                        label = "Silhouette Opacity",
+                        label = stringResource(R.string.opacity),
                         value = state.poseOpacity,
                         range = 0.2f..0.85f,
                         defaultValue = 0.45f,
@@ -581,12 +583,12 @@ fun CoachHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "PRO CAM",
+                    text = stringResource(R.string.pro_cam_header),
                     style = SightlineTypography.labelCaps()
                 )
                 DarkroomToggleRow(
-                    title = "Auto-zoom on lock",
-                    subtitle = "Switches to an optical lens first, or safe ≥3 MP sensor crop. Stock overlay shows zoom hints only.",
+                    title = stringResource(R.string.auto_zoom),
+                    subtitle = stringResource(R.string.auto_zoom_detail),
                     checked = state.autoZoomEnabled,
                     onCheckedChange = { OverlayStateHolder.setAutoZoomEnabled(it) }
                 )
@@ -611,11 +613,11 @@ private fun RangefinderCard(
     modifier: Modifier = Modifier
 ) {
     val sampleHeadline = when (mode) {
-        CoachMode.AUTO, CoachMode.PORTRAIT -> "Pan left · thirds intersection"
-        CoachMode.LANDSCAPE -> "Tilt down · align horizon"
-        CoachMode.CENTER -> "Locked (92%) · capture"
-        CoachMode.OBJECT -> "Frame subject · lock"
-        CoachMode.POSE -> "33-joint pose · align limbs"
+        CoachMode.AUTO, CoachMode.PORTRAIT -> stringResource(R.string.sample_portrait)
+        CoachMode.LANDSCAPE -> stringResource(R.string.sample_landscape)
+        CoachMode.CENTER -> stringResource(R.string.sample_center)
+        CoachMode.OBJECT -> stringResource(R.string.sample_object)
+        CoachMode.POSE -> stringResource(R.string.sample_pose)
     }
     val isLocked = mode == CoachMode.CENTER
 
@@ -794,7 +796,7 @@ private fun PermissionBanner(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Allow",
+                    text = stringResource(R.string.allow),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SightlineColors.Obsidian
@@ -861,3 +863,27 @@ private tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+@Composable
+private fun CoachMode.localizedLabel(): String = stringResource(
+    when (this) {
+        CoachMode.AUTO -> R.string.mode_auto_label
+        CoachMode.PORTRAIT -> R.string.mode_portrait_label
+        CoachMode.LANDSCAPE -> R.string.mode_landscape_label
+        CoachMode.CENTER -> R.string.mode_center_label
+        CoachMode.OBJECT -> R.string.mode_object_label
+        CoachMode.POSE -> R.string.mode_pose_label
+    }
+)
+
+@Composable
+private fun CoachMode.localizedHint(): String = stringResource(
+    when (this) {
+        CoachMode.AUTO -> R.string.mode_auto_hint
+        CoachMode.PORTRAIT -> R.string.mode_portrait_hint
+        CoachMode.LANDSCAPE -> R.string.mode_landscape_hint
+        CoachMode.CENTER -> R.string.mode_center_hint
+        CoachMode.OBJECT -> R.string.mode_object_hint
+        CoachMode.POSE -> R.string.mode_pose_hint
+    }
+)
