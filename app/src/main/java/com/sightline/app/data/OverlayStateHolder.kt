@@ -7,6 +7,7 @@ import com.sightline.app.domain.CoachingInstruction
 import com.sightline.app.domain.CompositionRule
 import com.sightline.app.domain.ManualFrameTarget
 import com.sightline.app.domain.NormPoint
+import com.sightline.app.domain.OverlayInstagramPreset
 import com.sightline.app.domain.OverlayState
 import com.sightline.app.domain.PoseMatchResult
 import com.sightline.app.domain.PoseTransform
@@ -96,6 +97,15 @@ object OverlayStateHolder {
                 activePoseId = nextPoseId,
                 poseResult = if (mode == CoachMode.POSE) it.poseResult else null,
                 coaching = it.coaching.copy(modeTag = mode.label)
+            )
+        }
+    }
+
+    fun setOverlayInstagramPreset(preset: OverlayInstagramPreset) {
+        _state.update { current ->
+            current.copy(
+                overlayInstagramPreset = preset,
+                fullBodyCoachEnabled = preset == OverlayInstagramPreset.FULL_BODY
             )
         }
     }

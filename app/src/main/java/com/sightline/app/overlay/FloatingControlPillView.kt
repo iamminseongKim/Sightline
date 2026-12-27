@@ -17,6 +17,7 @@ import com.sightline.app.R
 import com.sightline.app.domain.CoachMode
 import com.sightline.app.domain.CoachStatus
 import com.sightline.app.domain.CompositionRule
+import com.sightline.app.domain.OverlayInstagramPreset
 import com.sightline.app.domain.OverlayState
 import com.sightline.app.ui.coachHeadline
 import com.sightline.app.ui.displayText
@@ -47,6 +48,7 @@ class FloatingControlPillView(
     private val onOpenLab: () -> Unit = {},
     private val onToggleGhostMode: () -> Unit = {},
     private val onToggleXPanMatte: () -> Unit = {},
+    private val onSelectInstagramPreset: (OverlayInstagramPreset) -> Unit = {},
     private val onExpandedStateChanged: () -> Unit = {},
     private val onCloseOverlay: () -> Unit,
     private val onDragDelta: (dx: Int, dy: Int) -> Unit,
@@ -69,6 +71,7 @@ class FloatingControlPillView(
         val activePoseId: String?,
         val ghostMode: Boolean,
         val showXPanMatte: Boolean,
+        val overlayInstagramPreset: OverlayInstagramPreset,
         val isHorizonLevel: Boolean,
         val lockedShotScore: Int?
     )
@@ -80,6 +83,14 @@ class FloatingControlPillView(
     private var lastAiEnabled = false
     private var lastPinned = false
     private var lastSnapshot: PillRenderSnapshot? = null
+    private val autoCollapseRunnable = Runnable {
+        if (drawerOpen || (lastGhostMode && expandedFromGhost)) {
+            drawerOpen = false
+            if (lastGhostMode) expandedFromGhost = false
+            applyGhostVisibility()
+            onExpandedStateChanged()
+        }
+    }
 
     private val ghostNubDrawable = circleDrawable(COLOR_GHOST_GLASS, COLOR_BORDER_IDLE)
     private val ghostDotDrawable = circleDrawable(COLOR_IVORY)
@@ -109,6 +120,9 @@ class FloatingControlPillView(
 
     private val modeDrawer: LinearLayout
     private val modeButtons = mutableMapOf<CoachMode, TextView>()
+    private val igPresetButtons = mutableMapOf<OverlayInstagramPreset, TextView>()
+    private val igPresetDrawables = mutableMapOf<OverlayInstagramPreset, GradientDrawable>()
+    private val controlsRow: LinearLayout
     private val ruleCycleChip: TextView
     private val xpanChip: TextView
     private val huntChip: TextView
@@ -140,12 +154,13 @@ class FloatingControlPillView(
             onExpandedStateChanged()
         }
 
-        // 1. Single-line top coaching capsule
+        // 1. Clean read-only coaching status pill (drag handle)
         mainCapsule = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = mainCapsuleDrawable
-            setPadding(dp(11), dp(7), dp(8), dp(7))
+            elevation = 8f * density
+            setPadding(dp(14), dp(8), dp(14), dp(8))
         }
 
         statusDot = View(context).apply {
@@ -222,20 +237,28 @@ class FloatingControlPillView(
         }
 
         mainCapsule.addView(statusDot, LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
-        mainCapsule.addView(headlineText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            marginEnd = dp(7)
+        mainCapsule.addView(headlineText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        attachDragOrTapListener(mainCapsule, onTap = null)
+
+        // 1b. Separated compact action bar underneath status pill (better thumb targets, zero clutter)
+        controlsRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = pillDrawable(COLOR_OBSIDIAN_GLASS, COLOR_BORDER_IDLE, 18f)
+            elevation = 8f * density
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+        controlsRow.addView(pickButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(6)
         })
-        mainCapsule.addView(pickButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            marginEnd = dp(5)
+        controlsRow.addView(modeChip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(6)
         })
-        mainCapsule.addView(modeChip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+        controlsRow.addView(minimizeButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             marginEnd = dp(4)
         })
-        mainCapsule.addView(minimizeButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            marginEnd = dp(2)
-        })
-        mainCapsule.addView(closeButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        attachDragOrTapListener(mainCapsule, onTap = null)
+        controlsRow.addView(closeButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        attachDragOrTapListener(controlsRow, onTap = null)
 
         // 2. Streamlined 2-row Leica capsule drawer
         modeDrawer = LinearLayout(context).apply {
@@ -344,24 +367,78 @@ class FloatingControlPillView(
         toolsRow.addView(labChip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4) })
         toolsRow.addView(pauseAiChip)
 
+        // 3rd row: Instagram framing presets shared with in-app camera
+        val igRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val igPresets = listOf(
+            OverlayInstagramPreset.PORTRAIT to resources.getString(R.string.ig_portrait),
+            OverlayInstagramPreset.FULL_BODY to resources.getString(R.string.ig_full),
+            OverlayInstagramPreset.CAFE to resources.getString(R.string.ig_cafe),
+            OverlayInstagramPreset.STORY to resources.getString(R.string.ig_story),
+            OverlayInstagramPreset.REEL to resources.getString(R.string.ig_reel)
+        )
+        igPresets.forEachIndexed { idx, (preset, label) ->
+            val bg = pillDrawable(COLOR_CHIP_DARKER, Color.TRANSPARENT, 11f)
+            igPresetDrawables[preset] = bg
+            val btn = TextView(context).apply {
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(COLOR_STONE)
+                background = bg
+                setPadding(dp(7), dp(4), dp(7), dp(4))
+                setOnClickListener {
+                    val cur = lastSnapshot?.overlayInstagramPreset ?: OverlayInstagramPreset.NONE
+                    onSelectInstagramPreset(if (cur == preset) OverlayInstagramPreset.NONE else preset)
+                    scheduleAutoCollapse()
+                }
+            }
+            igPresetButtons[preset] = btn
+            igRow.addView(btn, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                if (idx < igPresets.lastIndex) marginEnd = dp(4)
+            })
+        }
+
         modeDrawer.addView(modesRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(6)
+        })
+        modeDrawer.addView(igRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(6)
         })
         modeDrawer.addView(toolsRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
 
         addView(ghostNub, LayoutParams(dp(38), dp(38)))
         addView(mainCapsule)
+        addView(controlsRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(5)
+        })
         addView(modeDrawer, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(6)
         })
         applyGhostVisibility()
     }
 
+    private fun scheduleAutoCollapse() {
+        removeCallbacks(autoCollapseRunnable)
+        if (drawerOpen || (lastGhostMode && expandedFromGhost)) {
+            postDelayed(autoCollapseRunnable, AUTO_COLLAPSE_MS)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(autoCollapseRunnable)
+        super.onDetachedFromWindow()
+    }
+
     private fun applyGhostVisibility() {
         val showGhostOnly = lastGhostMode && !expandedFromGhost
         ghostNub.visibility = if (showGhostOnly) View.VISIBLE else View.GONE
         mainCapsule.visibility = if (showGhostOnly) View.GONE else View.VISIBLE
+        controlsRow.visibility = if (showGhostOnly) View.GONE else View.VISIBLE
         modeDrawer.visibility = if (!showGhostOnly && drawerOpen) View.VISIBLE else View.GONE
+        scheduleAutoCollapse()
     }
 
     fun updateState(state: OverlayState) {
@@ -382,6 +459,7 @@ class FloatingControlPillView(
             activePoseId = state.activePoseId,
             ghostMode = state.ghostMode,
             showXPanMatte = state.showXPanMatte,
+            overlayInstagramPreset = state.overlayInstagramPreset,
             isHorizonLevel = state.isHorizonLevel,
             lockedShotScore = if (coaching.status == CoachStatus.LOCKED) coaching.shotScore else null
         )
@@ -534,6 +612,11 @@ class FloatingControlPillView(
             label = resources.getString(R.string.box)
         )
         poseCycleChip.visibility = if (state.coachMode == CoachMode.POSE) View.VISIBLE else View.GONE
+        for ((preset, btn) in igPresetButtons) {
+            val active = preset == state.overlayInstagramPreset
+            btn.setTextColor(if (active) COLOR_OBSIDIAN else COLOR_STONE)
+            igPresetDrawables[preset]?.setColor(if (active) COLOR_AMBER else COLOR_CHIP_DARKER)
+        }
     }
 
     private fun makeUtilChip(label: String, bg: GradientDrawable, onClick: () -> Unit): TextView =
@@ -624,8 +707,9 @@ class FloatingControlPillView(
     private fun dp(v: Int): Int = (v * density).toInt()
 
     companion object {
-        private val COLOR_GHOST_GLASS = Color.parseColor("#CC11100E")
-        private val COLOR_OBSIDIAN_GLASS = Color.parseColor("#EE11100E")
+        private const val AUTO_COLLAPSE_MS = 8000L
+        private val COLOR_GHOST_GLASS = Color.parseColor("#E611100E")
+        private val COLOR_OBSIDIAN_GLASS = Color.parseColor("#F511100E")
         private val COLOR_OBSIDIAN = Color.parseColor("#090908")
         private val COLOR_IVORY = Color.parseColor("#F4F1EA")
         private val COLOR_STONE = Color.parseColor("#9C968B")

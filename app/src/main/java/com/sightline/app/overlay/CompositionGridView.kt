@@ -370,8 +370,14 @@ class CompositionGridView(context: Context) : View(context) {
             }
         }
 
+        // 0b. Optional Instagram preset overlay lines (replaces thirds/symmetry while active)
+        val igPreset = state.overlayInstagramPreset
+        if (igPreset != com.sightline.app.domain.OverlayInstagramPreset.NONE) {
+            drawInstagramPresetGuides(canvas, frameRect, igPreset)
+        }
+
         // 1. Subtle hairline guide lines (mapped upright -> screen)
-        if (state.showGuideLines) {
+        if (state.showGuideLines && igPreset == com.sightline.app.domain.OverlayInstagramPreset.NONE) {
             val guideAlpha = (state.opacity.coerceIn(0.15f, 0.75f) * 255f).toInt()
             val strokePx = max(1f, state.strokeWidthDp * density)
             shadowPaint.color = Color.argb((guideAlpha * 0.35f).toInt(), 0, 0, 0)
@@ -933,6 +939,95 @@ class CompositionGridView(context: Context) : View(context) {
             cachedAspect = aspectRatio
             cachedVanishX = vanishingX
             cachedVanishY = vanishingY
+        }
+    }
+
+    private val igDashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.2f * density
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f * density, 5f * density), 0f)
+    }
+    private val igShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(95, 0, 0, 0)
+        strokeWidth = 2.6f * density
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f * density, 5f * density), 0f)
+    }
+    private val igCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#E8A838")
+        strokeWidth = 1.6f * density
+    }
+    private val igCircleShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(95, 0, 0, 0)
+        strokeWidth = 3.2f * density
+    }
+    private val igShadePaint = Paint().apply {
+        style = Paint.Style.FILL
+        color = Color.argb(85, 0, 0, 0)
+    }
+
+    private fun drawInstagramPresetGuides(
+        canvas: Canvas,
+        rect: RectF,
+        preset: com.sightline.app.domain.OverlayInstagramPreset
+    ) {
+        val w = rect.width()
+        val h = rect.height()
+        val left = rect.left
+        val top = rect.top
+        val isFullBodyAligned = preset == com.sightline.app.domain.OverlayInstagramPreset.FULL_BODY &&
+            state.coaching.modeTag == "FullBody" &&
+            state.coaching.status == CoachStatus.LOCKED
+        igDashPaint.color = if (isFullBodyAligned) {
+            Color.parseColor("#EB34D399")
+        } else {
+            Color.argb(180, 255, 255, 255)
+        }
+
+        fun rule(x1: Float, y1: Float, x2: Float, y2: Float) {
+            canvas.drawLine(left + x1 * w, top + y1 * h, left + x2 * w, top + y2 * h, igShadowPaint)
+            canvas.drawLine(left + x1 * w, top + y1 * h, left + x2 * w, top + y2 * h, igDashPaint)
+        }
+        fun mark(cx: Float, cy: Float, rPx: Float) {
+            canvas.drawCircle(left + cx * w, top + cy * h, rPx, igCircleShadowPaint)
+            canvas.drawCircle(left + cx * w, top + cy * h, rPx, igCirclePaint)
+        }
+
+        when (preset) {
+            com.sightline.app.domain.OverlayInstagramPreset.PORTRAIT -> {
+                rule(0f, 1f / 3f, 1f, 1f / 3f)
+                mark(1f / 3f, 1f / 3f, 8f * density)
+                mark(2f / 3f, 1f / 3f, 8f * density)
+            }
+            com.sightline.app.domain.OverlayInstagramPreset.FULL_BODY -> {
+                rule(0.15f, 0.08f, 0.85f, 0.08f)
+                rule(0.15f, 0.94f, 0.85f, 0.94f)
+                rule(0.5f, 0.08f, 0.5f, 0.94f)
+            }
+            com.sightline.app.domain.OverlayInstagramPreset.CAFE -> {
+                rule(0.08f, 0.92f, 0.92f, 0.08f)
+                mark(1f / 3f, 2f / 3f, w * 0.14f)
+                mark(2f / 3f, 1f / 3f, w * 0.085f)
+            }
+            com.sightline.app.domain.OverlayInstagramPreset.STORY,
+            com.sightline.app.domain.OverlayInstagramPreset.REEL -> {
+                val isReel = preset == com.sightline.app.domain.OverlayInstagramPreset.REEL
+                val safeTop = 0.14f
+                val safeBottom = if (isReel) 0.72f else 0.82f
+                val safeRight = if (isReel) 0.83f else 1f
+                canvas.drawRect(left, top, left + w, top + h * safeTop, igShadePaint)
+                canvas.drawRect(left, top + h * safeBottom, left + w, top + h, igShadePaint)
+                rule(0f, safeTop, safeRight, safeTop)
+                rule(0f, safeBottom, safeRight, safeBottom)
+                if (isReel) {
+                    canvas.drawRect(left + w * safeRight, top + h * safeTop, left + w, top + h * safeBottom, igShadePaint)
+                    rule(safeRight, safeTop, safeRight, safeBottom)
+                }
+                mark(if (isReel) 0.42f else 0.5f, if (isReel) 0.38f else 0.54f, 9f * density)
+            }
+            com.sightline.app.domain.OverlayInstagramPreset.NONE -> Unit
         }
     }
 
