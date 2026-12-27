@@ -34,15 +34,19 @@ internal enum class InstagramGuide(val aspect: CaptureAspect, val title: Int, va
 }
 
 @Composable
-internal fun InstagramGuidePicker(selected: InstagramGuide, onSelect: (InstagramGuide) -> Unit) {
+internal fun InstagramGuidePicker(
+    selected: InstagramGuide,
+    showHintText: Boolean = false,
+    onSelect: (InstagramGuide) -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             InstagramGuide.entries.forEach { guide ->
                 QuickInstrumentPill(
@@ -52,23 +56,33 @@ internal fun InstagramGuidePicker(selected: InstagramGuide, onSelect: (Instagram
                 )
             }
         }
-        Text(
-            text = selected.aspect.label + "  ·  " + stringResource(selected.hint),
-            color = SightlineColors.Ivory,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
+        if (showHintText) {
+            Text(
+                text = selected.aspect.label + "  ·  " + stringResource(selected.hint),
+                color = SightlineColors.Ivory,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        }
     }
 }
 
 @Composable
-internal fun InstagramOverlay(guide: InstagramGuide) {
+internal fun InstagramOverlay(
+    guide: InstagramGuide,
+    isAligned: Boolean = false,
+    isFrontCamera: Boolean = false
+) {
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         val amber = SightlineColors.FilmAmber
-        val line = Color.White.copy(alpha = 0.67f)
+        val line = if (isAligned && guide == InstagramGuide.FULL_BODY) {
+            SightlineColors.LockGreen.copy(alpha = 0.92f)
+        } else {
+            Color.White.copy(alpha = 0.67f)
+        }
         val shade = Color.Black.copy(alpha = 0.33f)
         val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))
         fun rule(x: Float, y: Float, endX: Float, endY: Float) {
@@ -77,15 +91,19 @@ internal fun InstagramOverlay(guide: InstagramGuide) {
             drawLine(shade, a, b, 2.dp.toPx(), pathEffect = dash)
             drawLine(line, a, b, 1.dp.toPx(), pathEffect = dash)
         }
-        fun mark(x: Float, y: Float, radius: Float) {
+        fun mark(x: Float, y: Float, radius: Float, color: Color = amber) {
             val center = Offset(w * x, h * y)
             drawCircle(shade, radius, center, style = Stroke(3.dp.toPx()))
-            drawCircle(amber, radius, center, style = Stroke(1.5.dp.toPx()))
+            drawCircle(color, radius, center, style = Stroke(1.5.dp.toPx()))
         }
         when (guide) {
             InstagramGuide.PORTRAIT -> {
                 rule(0f, 1f / 3, 1f, 1f / 3)
                 for (x in listOf(1f / 3, 2f / 3)) mark(x, 1f / 3, 8.dp.toPx())
+                if (isFrontCamera) {
+                    // Selfie mode also accepts centered eye-level framing.
+                    mark(0.5f, 1f / 3, 8.dp.toPx(), Color.White.copy(alpha = 0.85f))
+                }
             }
             InstagramGuide.FULL_BODY -> {
                 rule(.15f, .08f, .85f, .08f)

@@ -83,7 +83,12 @@ internal fun ProCameraBottomDeck(
     onToggleBox: () -> Unit,
     onShutterTap: () -> Unit,
     onPoseAction: () -> Unit,
-    onAutoAction: () -> Unit
+    onAutoAction: () -> Unit,
+    simpleMode: Boolean = false,
+    timerSeconds: Int = 0,
+    onCycleTimer: () -> Unit = {},
+    onOpenDarkroom: () -> Unit = {},
+    onToggleAdvanced: () -> Unit = {}
 ) {
     val latestHardwareZoom by rememberUpdatedState(hardwareZoom)
 
@@ -93,7 +98,7 @@ internal fun ProCameraBottomDeck(
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (showExposurePanel) {
+        if (!simpleMode && showExposurePanel) {
             ProCameraExposurePanel(
                 capabilities = capabilities,
                 telemetry = telemetry,
@@ -110,7 +115,7 @@ internal fun ProCameraBottomDeck(
             )
         }
 
-        if (coachMode == CoachMode.POSE) {
+        if (!simpleMode && coachMode == CoachMode.POSE) {
             ProCameraPoseStrip(
                 selectedCategory = selectedPoseCategory,
                 activePoseId = activePoseId,
@@ -175,78 +180,101 @@ internal fun ProCameraBottomDeck(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 32.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (showExposurePanel || isManualExposure || evIndex != 0) SightlineColors.SurfaceHigh
-                            else Color.Transparent
+                if (simpleMode) {
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 32.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (timerSeconds > 0) SightlineColors.SurfaceHigh else Color.Transparent)
+                            .pressScaleClickable(onClick = onCycleTimer)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (timerSeconds == 0) stringResource(R.string.timer) else "${timerSeconds}s",
+                            style = SightlineTypography.monoMeta(
+                                size = 10.5.sp,
+                                color = if (timerSeconds > 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
+                                weight = FontWeight.SemiBold
+                            )
                         )
-                        .pressScaleClickable(onClick = onToggleExposurePanel)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = SightlineIcons.ExposureEV,
-                        contentDescription = stringResource(R.string.ui_exposure_controls),
-                        tint = if (isManualExposure || evIndex != 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = when {
-                            isManualExposure -> "M"
-                            evIndex != 0 -> "%+.1f".format(evIndex * capabilities.evStep)
-                            else -> "AE"
-                        },
-                        style = SightlineTypography.monoMeta(
-                            size = 10.5.sp,
-                            color = if (isManualExposure || evIndex != 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
-                            weight = FontWeight.SemiBold
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 32.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (showExposurePanel || isManualExposure || evIndex != 0) SightlineColors.SurfaceHigh
+                                else Color.Transparent
+                            )
+                            .pressScaleClickable(onClick = onToggleExposurePanel)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = SightlineIcons.ExposureEV,
+                            contentDescription = stringResource(R.string.ui_exposure_controls),
+                            tint = if (isManualExposure || evIndex != 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
+                            modifier = Modifier.size(13.dp)
                         )
-                    )
+                        Text(
+                            text = when {
+                                isManualExposure -> "M"
+                                evIndex != 0 -> "%+.1f".format(evIndex * capabilities.evStep)
+                                else -> "AE"
+                            },
+                            style = SightlineTypography.monoMeta(
+                                size = 10.5.sp,
+                                color = if (isManualExposure || evIndex != 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
+                                weight = FontWeight.SemiBold
+                            )
+                        )
+                    }
                 }
             }
         }
 
-        // Film Stock LUT Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            FilmLookPreset.entries.forEach { preset ->
-                val sel = preset == selectedLook
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (sel) SightlineColors.FilmAmber else SightlineColors.SurfaceLow)
-                        .border(
-                            1.dp,
-                            if (sel) SightlineColors.FilmAmber else SightlineColors.Hairline,
-                            RoundedCornerShape(14.dp)
-                        )
-                        .pressScaleClickable { onSelectLook(preset) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
+        // Film Stock LUT Bar (advanced mode)
+        if (!simpleMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilmLookPreset.entries.forEach { preset ->
+                    val sel = preset == selectedLook
+                    Row(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (sel) SightlineColors.Obsidian else Color(preset.swatchAccent))
-                    )
-                    Text(
-                        text = preset.stockCode,
-                        style = SightlineTypography.monoMeta(
-                            size = 10.5.sp,
-                            color = if (sel) SightlineColors.Obsidian else SightlineColors.Ivory,
-                            weight = FontWeight.Bold
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (sel) SightlineColors.FilmAmber else SightlineColors.SurfaceLow)
+                            .border(
+                                1.dp,
+                                if (sel) SightlineColors.FilmAmber else SightlineColors.Hairline,
+                                RoundedCornerShape(14.dp)
+                            )
+                            .pressScaleClickable { onSelectLook(preset) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (sel) SightlineColors.Obsidian else Color(preset.swatchAccent))
                         )
-                    )
+                        Text(
+                            text = preset.stockCode,
+                            style = SightlineTypography.monoMeta(
+                                size = 10.5.sp,
+                                color = if (sel) SightlineColors.Obsidian else SightlineColors.Ivory,
+                                weight = FontWeight.Bold
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -257,18 +285,27 @@ internal fun ProCameraBottomDeck(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            InstrumentAction(
-                icon = SightlineIcons.Crosshair,
-                label = if (isHuntActive) stringResource(R.string.ui_exit) else stringResource(R.string.ui_scan),
-                active = isHuntActive,
-                onClick = onToggleScan
-            )
-            InstrumentAction(
-                icon = SightlineIcons.CropBox,
-                label = stringResource(R.string.ui_box),
-                active = activeManualFrame != null || showBoxOverlay,
-                onClick = onToggleBox
-            )
+            if (simpleMode) {
+                InstrumentAction(
+                    icon = SightlineIcons.FilmStrip,
+                    label = stringResource(R.string.darkroom),
+                    active = false,
+                    onClick = onOpenDarkroom
+                )
+            } else {
+                InstrumentAction(
+                    icon = SightlineIcons.Crosshair,
+                    label = if (isHuntActive) stringResource(R.string.ui_exit) else stringResource(R.string.ui_scan),
+                    active = isHuntActive,
+                    onClick = onToggleScan
+                )
+                InstrumentAction(
+                    icon = SightlineIcons.CropBox,
+                    label = stringResource(R.string.ui_box),
+                    active = activeManualFrame != null || showBoxOverlay,
+                    onClick = onToggleBox
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -299,18 +336,27 @@ internal fun ProCameraBottomDeck(
                 }
             }
 
-            InstrumentAction(
-                icon = SightlineIcons.PersonPose,
-                label = stringResource(R.string.mode_pose_label),
-                active = coachMode == CoachMode.POSE,
-                onClick = onPoseAction
-            )
-            InstrumentAction(
-                icon = SightlineIcons.Viewfinder,
-                label = stringResource(R.string.mode_auto_label),
-                active = coachMode == CoachMode.AUTO && !isHuntActive && activeManualFrame == null,
-                onClick = onAutoAction
-            )
+            if (simpleMode) {
+                InstrumentAction(
+                    icon = SightlineIcons.Viewfinder,
+                    label = stringResource(R.string.advanced_controls),
+                    active = false,
+                    onClick = onToggleAdvanced
+                )
+            } else {
+                InstrumentAction(
+                    icon = SightlineIcons.PersonPose,
+                    label = stringResource(R.string.mode_pose_label),
+                    active = coachMode == CoachMode.POSE,
+                    onClick = onPoseAction
+                )
+                InstrumentAction(
+                    icon = SightlineIcons.Viewfinder,
+                    label = stringResource(R.string.mode_auto_label),
+                    active = coachMode == CoachMode.AUTO && !isHuntActive && activeManualFrame == null,
+                    onClick = onAutoAction
+                )
+            }
         }
     }
 }

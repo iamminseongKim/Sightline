@@ -64,6 +64,8 @@ internal fun ProCameraViewfinderStage(
     modifier: Modifier,
     captureAspect: CaptureAspect,
     instagramGuide: InstagramGuide?,
+    isFrontCamera: Boolean = false,
+    showPresetHint: Boolean = false,
     previewView: GlCameraPreviewView,
     coachMode: CoachMode,
     poseTransform: PoseTransform,
@@ -267,7 +269,39 @@ internal fun ProCameraViewfinderStage(
             )
 
             if (instagramGuide != null && !showBoxOverlay && !isHuntActive && activeManualFrame == null) {
-                InstagramOverlay(instagramGuide)
+                InstagramOverlay(
+                    guide = instagramGuide,
+                    isAligned = instagramGuide == InstagramGuide.FULL_BODY &&
+                        coaching.modeTag == "FullBody" &&
+                        coaching.status == com.sightline.app.domain.CoachStatus.LOCKED,
+                    isFrontCamera = isFrontCamera
+                )
+            }
+
+            AnimatedVisibility(
+                visible = instagramGuide != null && showPresetHint && countdownRemaining == 0,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(350)),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp, start = 14.dp, end = 14.dp)
+            ) {
+                instagramGuide?.let { guide ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xC8090908))
+                            .border(1.dp, SightlineColors.Hairline, RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = guide.aspect.label + "  ·  " + stringResource(guide.hint),
+                            color = SightlineColors.Ivory,
+                            fontSize = 11.5.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
 
             if (focusPointPx != null) {

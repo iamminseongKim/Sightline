@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,23 +32,25 @@ internal fun QuickInstrumentPill(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .defaultMinSize(minHeight = 36.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(if (active) SightlineColors.SurfaceHigh else SightlineColors.SurfaceLow)
             .border(
                 1.dp,
-                if (active) SightlineColors.FilmAmber.copy(alpha = 0.55f) else SightlineColors.Hairline,
-                RoundedCornerShape(10.dp)
+                if (active) SightlineColors.FilmAmber.copy(alpha = 0.65f) else SightlineColors.Hairline,
+                RoundedCornerShape(12.dp)
             )
             .pressScaleClickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             maxLines = 1,
             softWrap = false,
             style = SightlineTypography.monoMeta(
-                10.sp,
-                if (active) SightlineColors.FilmAmber else SightlineColors.WarmStone,
+                12.sp,
+                if (active) SightlineColors.FilmAmber else SightlineColors.Ivory,
                 FontWeight.SemiBold
             )
         )

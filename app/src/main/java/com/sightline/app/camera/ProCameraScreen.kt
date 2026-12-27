@@ -116,8 +116,21 @@ fun ProCameraScreen(
     var isScrubbingZoom by remember { mutableStateOf(false) }
 
     var standardAspect by remember { mutableStateOf(CaptureAspect.RATIO_3_4) }
-    var instagramGuide by remember { mutableStateOf<InstagramGuide?>(null) }
+    var instagramGuide by remember { mutableStateOf<InstagramGuide?>(InstagramGuide.PORTRAIT) }
+    var showAdvancedControls by remember { mutableStateOf(false) }
+    var isFrontCamera by remember { mutableStateOf(false) }
+    var showPresetHint by remember { mutableStateOf(true) }
     val captureAspect = instagramGuide?.aspect ?: standardAspect
+
+    LaunchedEffect(instagramGuide) {
+        if (instagramGuide != null) {
+            showPresetHint = true
+            delay(3500L)
+            showPresetHint = false
+        } else {
+            showPresetHint = false
+        }
+    }
     var activeRule by remember { mutableStateOf(CompositionRule.RULE_OF_THIRDS) }
     var standardGrid by remember { mutableStateOf(true) }
     val showGuideLines = instagramGuide == null && standardGrid
@@ -494,7 +507,7 @@ fun ProCameraScreen(
     LaunchedEffect(
         coachMode, activeManualFrame, activePoseId, poseTransform,
         huntNonce, clearPinNonce, tiltDeg, orientationDeg,
-        isGyroSteady, activeRule, showGuideLines
+        isGyroSteady, activeRule, showGuideLines, instagramGuide
     ) {
         controller.updateCoachState(
             OverlayState(
@@ -507,6 +520,7 @@ fun ProCameraScreen(
                 viewfinderBounds = ViewfinderBounds.FULL_SCREEN,
                 activeManualFrame = activeManualFrame,
                 activePoseId = activePoseId,
+                fullBodyCoachEnabled = instagramGuide == InstagramGuide.FULL_BODY,
                 poseTransform = poseTransform,
                 pendingHuntNonce = huntNonce,
                 clearPinNonce = clearPinNonce,
@@ -519,13 +533,16 @@ fun ProCameraScreen(
 
     LaunchedEffect(
         coaching, poseResult, orientationDeg, activePoseId,
-        poseTransform, coachMode, activeRule, showGuideLines
+        poseTransform, coachMode, activeRule, showGuideLines,
+        instagramGuide, showBoxOverlay, isHuntActive, activeManualFrame
     ) {
+        val pureInstagramOverlay = instagramGuide != null && !showBoxOverlay && !isHuntActive && activeManualFrame == null
         gridViewRef?.updateState(
             OverlayState(
                 isOverlayRunning = true,
-                aiSuggestEnabled = true,
+                aiSuggestEnabled = !pureInstagramOverlay,
                 showGuideLines = showGuideLines,
+                showHorizonLevel = !pureInstagramOverlay,
                 activeRule = activeRule,
                 userLockedRule = true,
                 coachMode = coachMode,
@@ -669,6 +686,7 @@ fun ProCameraScreen(
         ProCameraTopInstrumentBar(
             coaching = coaching,
             flashOn = flashOn,
+            showDarkroomShortcut = showAdvancedControls,
             onOpenDarkroom = onOpenDarkroom,
             onOpenOverlayHub = onOpenOverlayHub,
             onToggleFlash = {
@@ -682,63 +700,65 @@ fun ProCameraScreen(
                 exposureTab = ExposureTab.AUTO
                 activeBaseRatio = 1.0f
                 hardwareZoom = 1.0f
+                isFrontCamera = !isFrontCamera
                 controller.toggleLensFacing()
             }
         )
 
-        ProCameraQuickControlsBar(
-            telemetry = telemetry,
-            effectiveFocal35 = effectiveFocal35,
-            isDigitalCrop = isDigitalCrop,
-            isManualExposure = isManualExposure,
-            capabilities = capabilities,
-            captureAspect = captureAspect,
-            showGuideLines = showGuideLines,
-            activeRule = activeRule,
-            autoZoomEnabled = autoZoomEnabled,
-            timerSeconds = timerSeconds,
-            onToggleRawDng = { controller.setRawDngEnabled(!capabilities.isRawDngEnabled) },
-            instagramActive = instagramGuide != null,
-            onToggleInstagram = {
-                if (capabilities.isRawDngEnabled) {
-                    Toast.makeText(context, R.string.ig_raw, Toast.LENGTH_SHORT).show()
-                } else {
-                    exitDirectedLock(resetZoom = true)
-                    instagramGuide = if (instagramGuide == null) InstagramGuide.PORTRAIT else null
+        if (showAdvancedControls) {
+            ProCameraQuickControlsBar(
+                telemetry = telemetry,
+                effectiveFocal35 = effectiveFocal35,
+                isDigitalCrop = isDigitalCrop,
+                isManualExposure = isManualExposure,
+                capabilities = capabilities,
+                captureAspect = captureAspect,
+                showGuideLines = showGuideLines,
+                activeRule = activeRule,
+                autoZoomEnabled = autoZoomEnabled,
+                timerSeconds = timerSeconds,
+                onToggleRawDng = { controller.setRawDngEnabled(!capabilities.isRawDngEnabled) },
+                instagramActive = instagramGuide != null,
+                onToggleInstagram = {
+                    if (capabilities.isRawDngEnabled) {
+                        Toast.makeText(context, R.string.ig_raw, Toast.LENGTH_SHORT).show()
+                    } else {
+                        exitDirectedLock(resetZoom = true)
+                        instagramGuide = if (instagramGuide == null) InstagramGuide.PORTRAIT else null
+                    }
+                },
+                onCycleAspect = { standardAspect = standardAspect.next() },
+                onCycleGrid = {
+                    if (!showGuideLines) {
+                        standardGrid = true
+                        activeRule = CompositionRule.RULE_OF_THIRDS
+                    } else {
+                        val entries = CompositionRule.entries
+                        val idx = entries.indexOf(activeRule)
+                        if (idx == entries.lastIndex) standardGrid = false else activeRule = entries[idx + 1]
+                    }
+                },
+                onToggleAutoZoom = {
+                    val next = !OverlayStateHolder.state.value.autoZoomEnabled
+                    OverlayStateHolder.setAutoZoomEnabled(next)
+                    pendingAutoZoom = next && (isHuntActive || activeManualFrame != null)
+                },
+                onCycleTimer = {
+                    timerSeconds = when (timerSeconds) {
+                        0 -> 3
+                        3 -> 10
+                        else -> 0
+                    }
+                },
+                onCloseAdvanced = {
+                    showAdvancedControls = false
+                    showExposurePanel = false
+                    if (instagramGuide == null && !capabilities.isRawDngEnabled) {
+                        exitDirectedLock(resetZoom = true)
+                        instagramGuide = InstagramGuide.PORTRAIT
+                    }
                 }
-            },
-            onCycleAspect = { standardAspect = standardAspect.next() },
-            onCycleGrid = {
-                if (!showGuideLines) {
-                    standardGrid = true
-                    activeRule = CompositionRule.RULE_OF_THIRDS
-                } else {
-                    val entries = CompositionRule.entries
-                    val idx = entries.indexOf(activeRule)
-                    if (idx == entries.lastIndex) standardGrid = false else activeRule = entries[idx + 1]
-                }
-            },
-            onToggleAutoZoom = {
-                val next = !OverlayStateHolder.state.value.autoZoomEnabled
-                OverlayStateHolder.setAutoZoomEnabled(next)
-                pendingAutoZoom = next && (isHuntActive || activeManualFrame != null)
-            },
-            onCycleTimer = {
-                timerSeconds = when (timerSeconds) {
-                    0 -> 3
-                    3 -> 10
-                    else -> 0
-                }
-            }
-        )
-
-        instagramGuide?.let { selected ->
-            InstagramGuidePicker(selected) { next ->
-                if (next != selected) {
-                    exitDirectedLock(resetZoom = true)
-                    instagramGuide = next
-                }
-            }
+            )
         }
 
         ProCameraViewfinderStage(
@@ -748,6 +768,8 @@ fun ProCameraScreen(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             captureAspect = captureAspect,
             instagramGuide = instagramGuide,
+            isFrontCamera = isFrontCamera,
+            showPresetHint = showPresetHint,
             previewView = previewView,
             coachMode = coachMode,
             poseTransform = poseTransform,
@@ -877,6 +899,15 @@ fun ProCameraScreen(
             onCancelManualFrame = { showBoxOverlay = false }
         )
 
+        instagramGuide?.let { selected ->
+            InstagramGuidePicker(selected = selected, showHintText = false) { next ->
+                if (next != selected) {
+                    exitDirectedLock(resetZoom = true)
+                    instagramGuide = next
+                }
+            }
+        }
+
         ProCameraBottomDeck(
             capabilities = capabilities,
             telemetry = telemetry,
@@ -987,6 +1018,26 @@ fun ProCameraScreen(
                 exitDirectedLock(resetZoom = true)
                 coachMode = CoachMode.AUTO
                 activePoseId = null
+            },
+            simpleMode = !showAdvancedControls,
+            timerSeconds = timerSeconds,
+            onCycleTimer = {
+                timerSeconds = when (timerSeconds) {
+                    0 -> 3
+                    3 -> 10
+                    else -> 0
+                }
+            },
+            onOpenDarkroom = onOpenDarkroom,
+            onToggleAdvanced = {
+                showAdvancedControls = !showAdvancedControls
+                if (!showAdvancedControls) {
+                    showExposurePanel = false
+                    if (instagramGuide == null && !capabilities.isRawDngEnabled) {
+                        exitDirectedLock(resetZoom = true)
+                        instagramGuide = InstagramGuide.PORTRAIT
+                    }
+                }
             }
         )
     }

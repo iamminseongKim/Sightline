@@ -28,7 +28,7 @@
     <string name="box_body">영역을 누르고 원하는 부분에 사각형을 그리세요. 선택한 부분이 화면에 가득 차도록 안내해 드려요.</string>
     <string name="shooting_options">두 가지 촬영 방법</string>
     <string name="pose_overlay_title">포즈 안내와 기본 카메라 오버레이</string>
-    <string name="pose_overlay_body">앱 안에서 프로 카메라를 쓰거나 휴대폰 기본 카메라 위에 안내를 띄울 수 있어요.</string>
+    <string name="pose_overlay_body">앱 안의 카메라를 쓰거나 휴대폰 기본 카메라 위에 안내를 띄울 수 있어요.</string>
     <string name="pose_badge">포즈</string>
     <string name="pose_title">인물 사진도 쉽게</string>
     <string name="pose_body">장면에 맞춰 추천하는 실루엣 22개 중 하나를 고르세요. 자세가 맞으면 해당 팔이나 다리가 초록색으로 바뀌어요.</string>
@@ -70,7 +70,7 @@
     <string name="active_pose">현재 포즈</string>
     <string name="next_pose">다음 포즈</string>
     <string name="opacity">실루엣 불투명도</string>
-    <string name="pro_cam_header">프로 카메라</string>
+    <string name="pro_cam_header">카메라</string>
     <string name="auto_zoom">구도가 맞으면 자동 확대</string>
     <string name="auto_zoom_detail">광학 렌즈를 우선 사용하고, 필요하면 300만 화소 이상을 유지하며 잘라내요. 기본 카메라에서는 권장 배율만 표시해요.</string>
     <string name="sample_portrait">왼쪽으로 · 삼분할 교차점</string>
@@ -92,7 +92,7 @@
     <string name="mode_object_hint">음식이나 반려동물, 제품이 눈에 띄도록 배치해요</string>
     <string name="mode_pose_hint">실루엣에 맞춰 자세를 조정해요</string>
     <string name="darkroom">암실</string>
-    <string name="pro_cam">프로 카메라</string>
+    <string name="pro_cam">카메라</string>
     <string name="open_darkroom">암실 열기</string>
     <string name="stock_overlay">기본 카메라 오버레이</string>
     <string name="flash">플래시 전환</string>
@@ -117,8 +117,8 @@
     <string name="expand">안내창 펼치기</string>
     <string name="collapse">안내창 접기</string>
     <string name="optical_level">구도 안내 · 수평</string>
-    <string name="camera_title">프로 카메라</string>
-    <string name="camera_intro">필름 효과 16종을 실시간으로 확인하고 셔터 속도와 ISO를 직접 조절해 보세요. 포즈 안내를 보며 촬영하고 암실에서 바로 보정할 수 있어요.</string>
+    <string name="camera_title">Sightline 카메라</string>
+    <string name="camera_intro">장면에 맞는 인스타 구도를 고르고, 화면 안내를 따라 쉽게 촬영하세요. 찍은 사진은 암실에서 바로 보정할 수 있어요.</string>
     <string name="camera_allow">카메라 접근 허용</string>
     <string name="land_short">풍경</string>
     <string name="sym_short">대칭</string>
@@ -262,4 +262,6 @@
     <string name="ig_story_hint">위는 글자 자리로 비우세요. 음영은 앱 표시 예상 영역이에요</string>
     <string name="ig_reel_hint">얼굴을 원에 맞추세요. 음영은 자막과 버튼 예상 영역이에요</string>
     <string name="ig_raw">인스타 구도를 사용하려면 RAW를 꺼 주세요</string>
+    <string name="simple_controls">기본</string>
+    <string name="advanced_controls">고급</string>
 </resources>

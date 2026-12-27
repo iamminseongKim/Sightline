@@ -28,7 +28,7 @@
     <string name="box_body">Already see the crop you want? Tap Box, draw a rectangle around anything, and Sightline locks onto it and guides you until it fills your shot.</string>
     <string name="shooting_options">TWO WAYS TO SHOOT</string>
     <string name="pose_overlay_title">Pose Coach &amp; Stock Camera Overlay</string>
-    <string name="pose_overlay_body">Use the built-in Pro Cam, or float Sightline right over your phone\'s own camera app.</string>
+    <string name="pose_overlay_body">Use the built-in camera, or float Sightline right over your phone\'s own camera app.</string>
     <string name="pose_badge">POSE</string>
     <string name="pose_title">Guided portraits made easy</string>
     <string name="pose_body">Choose from 22 silhouettes suggested for your scene. Limbs light up green as your subject matches the pose.</string>
@@ -70,7 +70,7 @@
     <string name="active_pose">ACTIVE POSE</string>
     <string name="next_pose">Next Pose</string>
     <string name="opacity">Silhouette Opacity</string>
-    <string name="pro_cam_header">PRO CAM</string>
+    <string name="pro_cam_header">CAMERA</string>
     <string name="auto_zoom">Auto-zoom on lock</string>
     <string name="auto_zoom_detail">Switches to an optical lens first, or safe ≥3 MP sensor crop. Stock overlay shows zoom hints only.</string>
     <string name="sample_portrait">Pan left · thirds intersection</string>
@@ -92,7 +92,7 @@
     <string name="mode_object_hint">Places food, pets, or products on natural focal points</string>
     <string name="mode_pose_hint">Matches live body posture to a silhouette guide</string>
     <string name="darkroom">Darkroom</string>
-    <string name="pro_cam">Pro Cam</string>
+    <string name="pro_cam">Camera</string>
     <string name="open_darkroom">Open Darkroom</string>
     <string name="stock_overlay">Stock Camera Overlay</string>
     <string name="flash">Toggle Flash</string>
@@ -117,8 +117,8 @@
     <string name="expand">Expand Sightline HUD</string>
     <string name="collapse">Minimize to Ghost Nub</string>
     <string name="optical_level">Optical Guides · Level</string>
-    <string name="camera_title">Pro Rangefinder Cam</string>
-    <string name="camera_intro">Preview 16 Oklab film LUTs live, shoot manual shutter &amp; ISO, sculpt pose guides, and hand captures straight into the Darkroom.</string>
+    <string name="camera_title">Sightline Camera</string>
+    <string name="camera_intro">Pick an Instagram framing preset, follow one clear on-screen guide, and finish your shot right in the Darkroom.</string>
     <string name="camera_allow">Allow Camera Access</string>
     <string name="land_short">Land</string>
     <string name="sym_short">Sym</string>
@@ -263,4 +263,6 @@
     <string name="ig_story_hint">Leave room above for text. Shading estimates app controls.</string>
     <string name="ig_reel_hint">Keep faces clear of the shaded caption and icon areas.</string>
     <string name="ig_raw">Turn off RAW to use Instagram framing.</string>
+    <string name="simple_controls">Simple</string>
+    <string name="advanced_controls">Pro</string>
 </resources>

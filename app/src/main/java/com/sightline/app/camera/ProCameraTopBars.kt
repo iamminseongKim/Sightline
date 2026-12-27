@@ -38,6 +38,7 @@ import com.sightline.app.ui.theme.SightlineTypography
 internal fun ProCameraTopInstrumentBar(
     coaching: CoachingInstruction,
     flashOn: Boolean,
+    showDarkroomShortcut: Boolean = true,
     onOpenDarkroom: () -> Unit,
     onOpenOverlayHub: () -> Unit,
     onToggleFlash: () -> Unit,
@@ -55,12 +56,14 @@ internal fun ProCameraTopInstrumentBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
         ) {
-            TactileIconButton(
-                icon = SightlineIcons.FilmStrip,
-                contentDescription = stringResource(R.string.open_darkroom),
-                containerColor = SightlineColors.SurfaceLow,
-                onClick = onOpenDarkroom
-            )
+            if (showDarkroomShortcut) {
+                TactileIconButton(
+                    icon = SightlineIcons.FilmStrip,
+                    contentDescription = stringResource(R.string.open_darkroom),
+                    containerColor = SightlineColors.SurfaceLow,
+                    onClick = onOpenDarkroom
+                )
+            }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))
@@ -141,6 +144,26 @@ internal fun ProCameraTopInstrumentBar(
 }
 
 @Composable
+internal fun ProCameraSimpleControlsBar(
+    timerSeconds: Int,
+    onCycleTimer: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        QuickInstrumentPill(
+            text = if (timerSeconds == 0) stringResource(R.string.timer) else "${timerSeconds}s",
+            active = timerSeconds > 0,
+            onClick = onCycleTimer
+        )
+    }
+}
+
+@Composable
 internal fun ProCameraQuickControlsBar(
     telemetry: LiveCameraTelemetry,
     effectiveFocal35: Int,
@@ -158,7 +181,8 @@ internal fun ProCameraQuickControlsBar(
     onCycleAspect: () -> Unit,
     onCycleGrid: () -> Unit,
     onToggleAutoZoom: () -> Unit,
-    onCycleTimer: () -> Unit
+    onCycleTimer: () -> Unit,
+    onCloseAdvanced: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -234,6 +258,11 @@ internal fun ProCameraQuickControlsBar(
                 text = if (timerSeconds == 0) stringResource(R.string.timer) else "${timerSeconds}s",
                 active = timerSeconds > 0,
                 onClick = onCycleTimer
+            )
+            QuickInstrumentPill(
+                text = stringResource(R.string.simple_controls),
+                active = false,
+                onClick = onCloseAdvanced
             )
         }
     }
