@@ -13,8 +13,10 @@ import android.view.MotionEvent
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.sightline.app.R
 import com.sightline.app.domain.AspectPreset
 import com.sightline.app.domain.ViewfinderBounds
+import com.sightline.app.ui.displayText
 import kotlin.math.abs
 
 /**
@@ -66,7 +68,7 @@ class ViewfinderResizeOverlayView(
 
         for (preset in AspectPreset.entries) {
             val btn = TextView(context).apply {
-                text = preset.label
+                text = resources.displayText(preset.label)
                 setTextColor(Color.parseColor("#E5E5E5"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -87,7 +89,7 @@ class ViewfinderResizeOverlayView(
         }
 
         val doneBtn = TextView(context).apply {
-            text = "Done"
+            text = resources.getString(R.string.ui_done)
             setTextColor(Color.parseColor("#0A0A0A"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = Typeface.DEFAULT_BOLD

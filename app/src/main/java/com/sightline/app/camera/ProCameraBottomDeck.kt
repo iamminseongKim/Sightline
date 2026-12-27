@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.ai.PoseSuggestion
 import com.sightline.app.domain.CoachMode
 import com.sightline.app.domain.ManualFrameTarget
@@ -188,7 +190,7 @@ internal fun ProCameraBottomDeck(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.ExposureEV,
-                        contentDescription = "Exposure Controls",
+                        contentDescription = stringResource(R.string.ui_exposure_controls),
                         tint = if (isManualExposure || evIndex != 0) SightlineColors.FilmAmber else SightlineColors.WarmStone,
                         modifier = Modifier.size(13.dp)
                     )
@@ -257,13 +259,13 @@ internal fun ProCameraBottomDeck(
         ) {
             InstrumentAction(
                 icon = SightlineIcons.Crosshair,
-                label = if (isHuntActive) "Exit" else "Scan",
+                label = if (isHuntActive) stringResource(R.string.ui_exit) else stringResource(R.string.ui_scan),
                 active = isHuntActive,
                 onClick = onToggleScan
             )
             InstrumentAction(
                 icon = SightlineIcons.CropBox,
-                label = "Box",
+                label = stringResource(R.string.ui_box),
                 active = activeManualFrame != null || showBoxOverlay,
                 onClick = onToggleBox
             )
@@ -299,13 +301,13 @@ internal fun ProCameraBottomDeck(
 
             InstrumentAction(
                 icon = SightlineIcons.PersonPose,
-                label = "Pose",
+                label = stringResource(R.string.mode_pose_label),
                 active = coachMode == CoachMode.POSE,
                 onClick = onPoseAction
             )
             InstrumentAction(
                 icon = SightlineIcons.Viewfinder,
-                label = "Auto",
+                label = stringResource(R.string.mode_auto_label),
                 active = coachMode == CoachMode.AUTO && !isHuntActive && activeManualFrame == null,
                 onClick = onAutoAction
             )

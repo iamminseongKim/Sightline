@@ -9,6 +9,7 @@ import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
 import com.sightline.app.MainActivity
 import com.sightline.app.data.OverlayStateHolder
+import com.sightline.app.ui.displayText
 
 /**
  * Android Quick Settings Tile allowing one-tap toggle of Sightline directly from the
@@ -62,7 +63,8 @@ class CameraRulesTileService : TileService() {
             )
             startActivityAndCollapse(pending)
         } else {
-            @Suppress("DEPRECATION")
+            // The PendingIntent overload is only available on API 34 and above.
+            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
     }
@@ -72,7 +74,7 @@ class CameraRulesTileService : TileService() {
         val active = overrideActive ?: OverlayStateHolder.state.value.isOverlayRunning
         tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = OverlayStateHolder.state.value.coachMode.label
+            tile.subtitle = resources.displayText(OverlayStateHolder.state.value.coachMode.label)
         }
         tile.updateTile()
     }

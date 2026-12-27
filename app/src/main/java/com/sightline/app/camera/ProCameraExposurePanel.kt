@@ -16,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.ui.components.PrecisionDialSlider
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
 
@@ -96,7 +99,7 @@ internal fun ProCameraExposurePanel(
                         .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = tab.label,
+                        text = displayText(tab.label),
                         style = SightlineTypography.monoMeta(
                             10.sp,
                             if (sel) SightlineColors.Obsidian else SightlineColors.Ivory,
@@ -110,7 +113,7 @@ internal fun ProCameraExposurePanel(
         when (exposureTab) {
             ExposureTab.AUTO -> {
                 Text(
-                    text = "Auto exposure active (${telemetry.formatExposureLine(effectiveFocal35).ifEmpty { "Metering" }})",
+                    text = stringResource(R.string.auto_exposure, displayText(telemetry.formatExposureLine(effectiveFocal35).ifEmpty { "Metering" })),
                     style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.WarmStone),
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
@@ -179,7 +182,7 @@ internal fun ProCameraExposurePanel(
             ExposureTab.EV -> {
                 if (capabilities.evRange.last > capabilities.evRange.first) {
                     PrecisionDialSlider(
-                        label = "Exposure Bias",
+                        label = stringResource(R.string.ui_exposure_bias),
                         value = evIndex.toFloat(),
                         range = capabilities.evRange.first.toFloat()..capabilities.evRange.last.toFloat(),
                         defaultValue = 0f,

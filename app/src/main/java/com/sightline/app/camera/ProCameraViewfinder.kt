@@ -34,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sightline.app.R
 import com.sightline.app.domain.CoachMode
 import com.sightline.app.domain.CoachingInstruction
 import com.sightline.app.domain.HuntRecommendation
@@ -49,6 +51,7 @@ import com.sightline.app.domain.ViewfinderBounds
 import com.sightline.app.overlay.CompositionGridView
 import com.sightline.app.overlay.ManualFrameOverlayView
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
@@ -284,12 +287,12 @@ internal fun ProCameraViewfinderStage(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.FlashOn,
-                        contentDescription = "Low light flash",
+                        contentDescription = stringResource(R.string.ui_low_light_flash),
                         tint = SightlineColors.FilmAmber,
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "Low light · Flash?",
+                        text = stringResource(R.string.ui_low_light_flash_question),
                         style = SightlineTypography.monoMeta(10.sp, SightlineColors.FilmAmber, FontWeight.SemiBold)
                     )
                 }
@@ -308,7 +311,7 @@ internal fun ProCameraViewfinderStage(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = coaching.systemOneHint,
+                        text = displayText(coaching.systemOneHint),
                         style = SightlineTypography.monoMeta(9.5.sp, SightlineColors.FilmAmber, FontWeight.Medium)
                     )
                 }
@@ -326,7 +329,7 @@ internal fun ProCameraViewfinderStage(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "× Clear Pin",
+                        text = stringResource(R.string.ui_clear_pin),
                         style = SightlineTypography.monoMeta(10.sp, SightlineColors.Ivory, FontWeight.SemiBold)
                     )
                 }
@@ -337,9 +340,9 @@ internal fun ProCameraViewfinderStage(
                 val canCycle = huntCandidates.size > 1
                 val scorePart = curIdea.predictedScore?.let { " · $it" } ?: ""
                 val label = if (canCycle) {
-                    "Idea ${activeHuntIndex + 1}/${huntCandidates.size} · ${curIdea.styleTag}$scorePart ↻"
+                    stringResource(R.string.idea_count, activeHuntIndex + 1, huntCandidates.size, displayText(curIdea.styleTag), scorePart)
                 } else {
-                    "${curIdea.styleTag}$scorePart"
+                    "${displayText(curIdea.styleTag)}$scorePart"
                 }
                 if (canCycle || curIdea.predictedScore != null) {
                     Box(
@@ -373,7 +376,7 @@ internal fun ProCameraViewfinderStage(
                     Text(
                         text = buildString {
                             append("${"%.1f".format(displayZoom)}× · ${effectiveFocal35}mm")
-                            if (isDigitalCrop) append(" · DIG")
+                            if (isDigitalCrop) append(" · ").append(displayText("DIG"))
                         },
                         style = SightlineTypography.monoMeta(11.sp, SightlineColors.FilmAmber, FontWeight.Bold)
                     )

@@ -14,6 +14,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.MotionEvent
 import android.view.View
+import com.sightline.app.R
 import com.sightline.app.domain.ManualFrameTarget
 import com.sightline.app.domain.NormBox
 import com.sightline.app.domain.NormPoint
@@ -139,7 +140,7 @@ class ManualFrameOverlayView(
         canvas.drawLine(boxRect.right, boxRect.bottom - arm, boxRect.right, boxRect.bottom, cornerPaint)
 
         val zoom = suggestedZoom()
-        val label = "Lock ${"%.1f".format(zoom)}×"
+        val label = resources.getString(R.string.lock_zoom, zoom)
         val btnW = 104f * density
         val btnH = 34f * density
         val btnX = cx.coerceIn(vfLeft + btnW * 0.5f + 8f * density, vfLeft + vfW - btnW * 0.5f - 8f * density)

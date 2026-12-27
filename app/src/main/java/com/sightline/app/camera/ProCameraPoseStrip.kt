@@ -16,13 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.ai.PoseSuggestion
 import com.sightline.app.data.PoseCatalog
 import com.sightline.app.domain.PoseCategory
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.theme.SightlineColors
 
 @Composable
@@ -42,13 +45,13 @@ internal fun ProCameraPoseStrip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             QuickInstrumentPill(
-                text = "★ Suggested",
+                text = stringResource(R.string.ui_suggested),
                 active = selectedCategory == null,
                 onClick = { onSelectCategory(null) }
             )
             PoseCategory.entries.forEach { cat ->
                 QuickInstrumentPill(
-                    text = cat.label,
+                    text = displayText(cat.label),
                     active = selectedCategory == cat,
                     onClick = { onSelectCategory(cat) }
                 )
@@ -83,13 +86,13 @@ internal fun ProCameraPoseStrip(
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
-                            text = sug.name,
+                            text = displayText(sug.name),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (sel) SightlineColors.Obsidian else SightlineColors.Ivory
                         )
                         Text(
-                            text = sug.reason,
+                            text = displayText(sug.reason),
                             fontSize = 9.sp,
                             color = if (sel) SightlineColors.Obsidian.copy(alpha = 0.78f) else SightlineColors.WarmStone
                         )
@@ -111,7 +114,7 @@ internal fun ProCameraPoseStrip(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = tpl.name,
+                            text = displayText(tpl.name),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (sel) SightlineColors.Obsidian else SightlineColors.Ivory

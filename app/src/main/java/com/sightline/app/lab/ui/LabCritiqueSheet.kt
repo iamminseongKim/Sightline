@@ -28,14 +28,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.domain.AutoDevelopSuggestion
 import com.sightline.app.domain.DiagnosticKind
 import com.sightline.app.domain.PhotoScoreReport
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
@@ -97,11 +100,11 @@ internal fun LabCritiqueOverlay(
                                 .background(scoreColor)
                         )
                         Text(
-                            text = "SYSTEM-1 CRITIQUE",
+                            text = stringResource(R.string.ui_system_1_critique),
                             style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.Ivory, FontWeight.Bold)
                         )
                         Text(
-                            text = if (report.isNeuralBacked) "OFFLINE AI" else "OPTICAL",
+                            text = if (report.isNeuralBacked) stringResource(R.string.ui_offline_ai) else stringResource(R.string.ui_optical),
                             style = SightlineTypography.monoMeta(9.sp, SightlineColors.WarmStone, FontWeight.SemiBold),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -158,11 +161,11 @@ internal fun LabCritiqueOverlay(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = report.tierLabel.uppercase(),
+                            text = displayText(report.tierLabel).uppercase(),
                             style = SightlineTypography.monoMeta(11.sp, scoreColor, FontWeight.Bold)
                         )
                         Text(
-                            text = "${report.bestRule.displayName} · ${(report.confidence * 100f).roundToInt()}% conf",
+                            text = stringResource(R.string.confidence, displayText(report.bestRule.displayName), (report.confidence * 100f).roundToInt()),
                             fontSize = 11.sp,
                             color = SightlineColors.WarmStone,
                             maxLines = 1,
@@ -173,7 +176,7 @@ internal fun LabCritiqueOverlay(
                             val deltaSign = if (delta >= 0) "+$delta" else "$delta"
                             val deltaColor = if (delta >= 0) SightlineColors.LockGreen else SightlineColors.FilmAmber
                             Text(
-                                text = "SEE $beforeScore → TAKE ${report.overallScore} ($deltaSign)",
+                                text = stringResource(R.string.compare_scores, beforeScore, report.overallScore, deltaSign),
                                 style = SightlineTypography.monoMeta(10.sp, deltaColor, FontWeight.Bold),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
@@ -186,10 +189,10 @@ internal fun LabCritiqueOverlay(
 
                 // 4 Sub-Score Bars
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    SubScoreRow("Composition", report.subScores.composition)
-                    SubScoreRow("Aesthetics", report.subScores.aesthetics)
-                    SubScoreRow("Light & Color", report.subScores.lightAndColor)
-                    SubScoreRow("Technical", report.subScores.technical)
+                    SubScoreRow(stringResource(R.string.composition), report.subScores.composition)
+                    SubScoreRow(stringResource(R.string.aesthetics), report.subScores.aesthetics)
+                    SubScoreRow(stringResource(R.string.light_color), report.subScores.lightAndColor)
+                    SubScoreRow(stringResource(R.string.technical), report.subScores.technical)
                 }
 
                 // Diagnostics
@@ -202,7 +205,7 @@ internal fun LabCritiqueOverlay(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "NOTES",
+                            text = stringResource(R.string.ui_notes),
                             style = SightlineTypography.labelCaps(9.5.sp)
                         )
                         report.diagnostics.forEach { diag ->
@@ -225,13 +228,13 @@ internal fun LabCritiqueOverlay(
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
-                                        text = diag.title,
+                                        text = displayText(diag.title),
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = SightlineColors.Ivory
                                     )
                                     Text(
-                                        text = diag.detail,
+                                        text = displayText(diag.detail),
                                         fontSize = 11.5.sp,
                                         color = SightlineColors.WarmStone
                                     )
@@ -266,13 +269,13 @@ internal fun LabCritiqueOverlay(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "1-Tap Auto-Develop",
+                                text = stringResource(R.string.ui_1_tap_auto_develop),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SightlineColors.FilmAmber
                             )
                             Text(
-                                text = auto.summary,
+                                text = displayText(auto.summary),
                                 fontSize = 11.sp,
                                 color = SightlineColors.WarmStone,
                                 maxLines = 1,
@@ -289,12 +292,12 @@ internal fun LabCritiqueOverlay(
                         ) {
                             Icon(
                                 imageVector = SightlineIcons.Sparkles,
-                                contentDescription = "Apply Auto-Develop",
+                                contentDescription = stringResource(R.string.ui_apply_auto_develop),
                                 tint = SightlineColors.Obsidian,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "Apply",
+                                text = stringResource(R.string.ui_apply),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SightlineColors.Obsidian

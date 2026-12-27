@@ -31,7 +31,7 @@ data class ExifSummary(
             exposureTime?.let { add("${it}s") }
             iso?.let { add("ISO $it") }
         }
-        return if (parts.isNotEmpty()) parts.joinToString("  ·  ") else "Sightline Lab"
+        return if (parts.isNotEmpty()) parts.joinToString("  ·  ") else if (java.util.Locale.getDefault().language == "ko") "Sightline 암실" else "Sightline Lab"
     }
 
     fun formatCameraLine(): String =
@@ -39,7 +39,7 @@ data class ExifSummary(
             .filter { it.isNotEmpty() }
             .distinct()
             .joinToString(" ")
-            .ifEmpty { "Shot on Phone" }
+            .ifEmpty { if (java.util.Locale.getDefault().language == "ko") "휴대폰으로 촬영" else "Shot on Phone" }
 
     fun formatRetroDate(): String {
         val raw = dateTime ?: return "26 12 14"

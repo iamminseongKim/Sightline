@@ -1,7 +1,5 @@
 package com.sightline.app.overlay
 
-import com.sightline.app.R
-import com.sightline.app.ui.coachHeadline
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -15,10 +13,13 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.sightline.app.R
 import com.sightline.app.domain.CoachMode
 import com.sightline.app.domain.CoachStatus
 import com.sightline.app.domain.CompositionRule
 import com.sightline.app.domain.OverlayState
+import com.sightline.app.ui.coachHeadline
+import com.sightline.app.ui.displayText
 import kotlin.math.abs
 
 /**
@@ -303,7 +304,7 @@ class FloatingControlPillView(
             }
             onExpandedStateChanged()
         }
-        ruleCycleChip = makeUtilChip("⊞ 3rds", ruleCycleDrawable) {
+        ruleCycleChip = makeUtilChip(resources.getString(R.string.ui_3rds), ruleCycleDrawable) {
             onCycleRule()
         }.apply {
             setOnLongClickListener {
@@ -508,11 +509,11 @@ class FloatingControlPillView(
         }
 
         val ruleLabel = if (state.isResizeMode) {
-            "◫ Frame"
+            resources.getString(R.string.ui_frame)
         } else if (state.showGuideLines) {
-            "⊞ ${state.activeRule.shortLabel}"
+            "⊞ ${resources.displayText(state.activeRule.shortLabel)}"
         } else {
-            "⊞ Off"
+            resources.getString(R.string.ui_off)
         }
         styleUtilChip(
             view = ruleCycleChip,

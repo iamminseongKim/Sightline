@@ -14,6 +14,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.Choreographer
 import android.view.View
+import com.sightline.app.R
 import com.sightline.app.data.PoseCatalog
 import com.sightline.app.domain.CoachMode
 import com.sightline.app.domain.CoachStatus
@@ -607,7 +608,7 @@ class CompositionGridView(context: Context) : View(context) {
             val badgeH = 24f * density
             arcRect.set(bx - badgeW * 0.5f, by - badgeH * 0.5f, bx + badgeW * 0.5f, by + badgeH * 0.5f)
             canvas.drawRoundRect(arcRect, 12f * density, 12f * density, badgeBgPaint)
-            canvas.drawText("Zoom ~${"%.1f".format(zoomRatio)}×", bx, by + 4f * density, badgeTextPaint)
+            canvas.drawText(resources.getString(R.string.guide_zoom, zoomRatio), bx, by + 4f * density, badgeTextPaint)
         }
     }
 

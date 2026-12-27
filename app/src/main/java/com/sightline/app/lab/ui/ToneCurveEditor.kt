@@ -33,9 +33,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.lab.CurvePoint
 import com.sightline.app.lab.ToneCurves
 import com.sightline.app.ui.components.pressScaleClickable
@@ -127,12 +129,12 @@ fun ToneCurveEditor(
             ) {
                 Icon(
                     imageVector = SightlineIcons.ResetIcon,
-                    contentDescription = "Reset curve",
+                    contentDescription = stringResource(R.string.ui_reset_curve),
                     tint = SightlineColors.WarmStone,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = "Reset",
+                    text = stringResource(R.string.ui_reset),
                     fontSize = 11.sp,
                     color = SightlineColors.WarmStone,
                     fontWeight = FontWeight.Medium

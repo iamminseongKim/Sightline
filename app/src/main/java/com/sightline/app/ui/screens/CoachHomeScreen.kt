@@ -1,7 +1,5 @@
 package com.sightline.app.ui.screens
 
-import androidx.compose.ui.res.stringResource
-import com.sightline.app.R
 import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
@@ -58,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +67,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sightline.app.R
 import com.sightline.app.data.OverlayStateHolder
 import com.sightline.app.data.PoseCatalog
 import com.sightline.app.domain.CoachMode
@@ -76,6 +76,7 @@ import com.sightline.app.service.MediaProjectionConsentActivity
 import com.sightline.app.ui.components.PrecisionDialSlider
 import com.sightline.app.ui.components.TactileIconButton
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
@@ -299,7 +300,7 @@ fun CoachHomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${state.coachMode.localizedLabel().uppercase()} · 60HZ GYRO",
+                        text = stringResource(R.string.mode_gyro, state.coachMode.localizedLabel().uppercase()),
                         maxLines = 1,
                         softWrap = false,
                         style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber)
@@ -522,7 +523,7 @@ fun CoachHomeScreen(
                 )
 
                 if (state.coachMode == CoachMode.POSE || state.activePoseId != null) {
-                    val poseName = PoseCatalog.byId(state.activePoseId)?.name ?: stringResource(R.string.pose)
+                    val poseName = PoseCatalog.byId(state.activePoseId)?.name?.let { displayText(it) } ?: stringResource(R.string.pose)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

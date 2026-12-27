@@ -20,8 +20,9 @@ object SeeTakeCardRenderer {
         beforeWide: Bitmap,
         afterShot: Bitmap,
         targetBox: NormBox? = null,
-        seeLabel: String = "SEE",
-        takeLabel: String = "TAKE",
+        seeLabel: String,
+        takeLabel: String,
+        footer: String,
         seeScore: Int? = null,
         takeScore: Int? = null
     ): Bitmap {
@@ -93,7 +94,7 @@ object SeeTakeCardRenderer {
             typeface = Typeface.MONOSPACE
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("SIGHTLINE · OFFLINE FILM LAB", cardW * 0.5f, cardH - 28f, footerPaint)
+        canvas.drawText(footer, cardW * 0.5f, cardH - 28f, footerPaint)
 
         return out
     }

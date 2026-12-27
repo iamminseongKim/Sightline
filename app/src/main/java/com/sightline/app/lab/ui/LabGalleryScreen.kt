@@ -52,10 +52,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.lab.BorderRenderer
 import com.sightline.app.lab.BorderStyle
 import com.sightline.app.lab.CpuLabFallback
@@ -64,16 +67,17 @@ import com.sightline.app.lab.GlLabRenderer
 import com.sightline.app.lab.LutGenerator
 import com.sightline.app.lab.PhotoRecipe
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class GallerySort(val label: String) {
     NEWEST("Newest"),
@@ -90,6 +94,7 @@ fun LabGalleryScreen(
     onDeleteRecipe: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var sortMode by remember { mutableStateOf(GallerySort.NEWEST) }
@@ -169,7 +174,7 @@ fun LabGalleryScreen(
             selectedIds = emptySet()
             Toast.makeText(
                 context,
-                "Exported $exportedCount frame${if (exportedCount == 1) "" else "s"} to Pictures/Sightline",
+                resources.getQuantityString(R.plurals.batch_saved, exportedCount, exportedCount),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -189,14 +194,14 @@ fun LabGalleryScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = if (selectedIds.isNotEmpty()) "${selectedIds.size} Selected" else "Darkroom",
+                    text = if (selectedIds.isNotEmpty()) stringResource(R.string.selected_count, selectedIds.size) else stringResource(R.string.darkroom),
                     style = SightlineTypography.displaySerif(30.sp)
                 )
                 Text(
                     text = if (selectedIds.isNotEmpty()) {
-                        "TAP FRAMES TO SELECT · BATCH ACTIONS"
+                        stringResource(R.string.ui_tap_frames_to_select_batch_actions)
                     } else {
-                        "%02d DEVELOPED FRAMES".format(recipes.size)
+                        stringResource(R.string.developed_count, recipes.size)
                     },
                     style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.WarmStone)
                 )
@@ -217,7 +222,7 @@ fun LabGalleryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (isBatchExporting) "Saving…" else "Export (${selectedIds.size})",
+                            text = if (isBatchExporting) stringResource(R.string.ui_saving_progress) else stringResource(R.string.export_count, selectedIds.size),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SightlineColors.Obsidian
@@ -238,7 +243,7 @@ fun LabGalleryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Delete",
+                            text = stringResource(R.string.ui_delete),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SightlineColors.Ivory
@@ -254,7 +259,7 @@ fun LabGalleryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Done",
+                            text = stringResource(R.string.ui_done),
                             fontSize = 12.sp,
                             color = SightlineColors.WarmStone
                         )
@@ -273,12 +278,12 @@ fun LabGalleryScreen(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.PlusImport,
-                        contentDescription = "Import Photo",
+                        contentDescription = stringResource(R.string.ui_import_photo),
                         tint = SightlineColors.Obsidian,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Import",
+                        text = stringResource(R.string.ui_import),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SightlineColors.Obsidian
@@ -312,7 +317,7 @@ fun LabGalleryScreen(
                             .padding(horizontal = 11.dp, vertical = 5.dp)
                     ) {
                         Text(
-                            text = mode.label,
+                            text = displayText(mode.label),
                             style = SightlineTypography.monoMeta(
                                 10.sp,
                                 if (active) SightlineColors.FilmAmber else SightlineColors.WarmStone,
@@ -332,12 +337,12 @@ fun LabGalleryScreen(
                                 rawDir.listFiles { f -> f.isFile && f.extension.equals("dng", ignoreCase = true) }
                                     ?.forEach { it.delete() }
                                 rawRefreshTick++
-                                Toast.makeText(context, "Cleared stored RAW .dng originals", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.ui_cleared_stored_raw_dng_originals), Toast.LENGTH_SHORT).show()
                             }
                             .padding(horizontal = 11.dp, vertical = 5.dp)
                     ) {
                         Text(
-                            text = "Clean RAW (${"%.1f".format(rawStorageMb)} MB)",
+                            text = stringResource(R.string.clean_raw, rawStorageMb),
                             style = SightlineTypography.monoMeta(10.sp, SightlineColors.FilmAmber, FontWeight.SemiBold)
                         )
                     }
@@ -381,11 +386,11 @@ fun LabGalleryScreen(
                             )
                         }
                         Text(
-                            text = "Your darkroom contact sheet is empty",
+                            text = stringResource(R.string.ui_your_darkroom_contact_sheet_is_empty),
                             style = SightlineTypography.sectionSerif(19.sp)
                         )
                         Text(
-                            text = "Import a photo or share directly from your camera or gallery to develop non-destructively offline.",
+                            text = stringResource(R.string.gallery_import_hint),
                             fontSize = 13.sp,
                             color = SightlineColors.WarmStone,
                             lineHeight = 18.sp
@@ -408,7 +413,7 @@ fun LabGalleryScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Import Photo",
+                                text = stringResource(R.string.ui_import_photo),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SightlineColors.Obsidian
@@ -524,7 +529,7 @@ private fun ContactSheetTile(
         if (img != null) {
             Image(
                 bitmap = img,
-                contentDescription = recipe.look.label,
+                contentDescription = displayText(recipe.look.label),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -604,7 +609,7 @@ private fun ContactSheetTile(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.TrashBin,
-                        contentDescription = "Delete edit",
+                        contentDescription = stringResource(R.string.ui_delete_edit),
                         tint = SightlineColors.Ivory.copy(alpha = 0.85f),
                         modifier = Modifier.size(13.dp)
                     )
@@ -620,7 +625,7 @@ private fun ContactSheetTile(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
-                text = recipe.look.label,
+                text = displayText(recipe.look.label),
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SightlineColors.Ivory,
@@ -633,7 +638,7 @@ private fun ContactSheetTile(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (recipe.border == BorderStyle.NONE) "No border" else recipe.border.label,
+                    text = if (recipe.border == BorderStyle.NONE) stringResource(R.string.ui_no_border) else displayText(recipe.border.label),
                     fontSize = 11.sp,
                     color = SightlineColors.WarmStone,
                     maxLines = 1

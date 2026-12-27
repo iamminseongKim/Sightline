@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -62,6 +63,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -71,11 +74,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sightline.app.R
 import com.sightline.app.ai.SystemOnePhotoEngine
 import com.sightline.app.data.OverlayStateHolder
 import com.sightline.app.domain.AutoDevelopSuggestion
 import com.sightline.app.domain.PhotoScoreReport
-import androidx.compose.ui.draw.alpha
 import com.sightline.app.lab.BorderRenderer
 import com.sightline.app.lab.BorderStyle
 import com.sightline.app.lab.CaptionFont
@@ -95,13 +98,10 @@ import com.sightline.app.lab.SeeTakeCardRenderer
 import com.sightline.app.ui.components.PrecisionDialSlider
 import com.sightline.app.ui.components.TactileIconButton
 import com.sightline.app.ui.components.pressScaleClickable
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.PI
@@ -111,6 +111,10 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class LabTab(val label: String, val icon: ImageVector) {
     LOOKS("Looks", SightlineIcons.FilmRoll),
@@ -127,6 +131,7 @@ fun LabEditorScreen(
     onSavedRecipe: (PhotoRecipe) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val recipeStore = remember(context) { RecipeStore(context) }
 
@@ -216,7 +221,7 @@ fun LabEditorScreen(
             }
             Toast.makeText(
                 context,
-                if (ok) "Exported .cube LUT" else "Failed to export .cube",
+                if (ok) resources.getString(R.string.ui_exported_cube_lut) else resources.getString(R.string.ui_failed_to_export_cube),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -369,6 +374,9 @@ fun LabEditorScreen(
                     val beforeBmp = beforePath?.let { android.graphics.BitmapFactory.decodeFile(it) } ?: fullSrc
                     val card = SeeTakeCardRenderer.renderCard(
                         beforeWide = beforeBmp,
+                        seeLabel = resources.getString(R.string.card_see),
+                        takeLabel = resources.getString(R.string.card_take),
+                        footer = resources.getString(R.string.card_footer),
                         afterShot = developed,
                         targetBox = recipe.beforeFrameBox
                             ?: OverlayStateHolder.state.value.activeManualFrame?.box
@@ -406,7 +414,7 @@ fun LabEditorScreen(
             onSavedRecipe(recipe)
             Toast.makeText(
                 context,
-                if (resultUri != null) "Saved to Pictures/Sightline" else "Export failed",
+                if (resultUri != null) resources.getString(R.string.ui_saved_to_pictures_sightline) else resources.getString(R.string.ui_export_failed),
                 Toast.LENGTH_SHORT
             ).show()
             if (resultUri != null && asSeeTakeCard) {
@@ -415,7 +423,7 @@ fun LabEditorScreen(
                     putExtra(Intent.EXTRA_STREAM, resultUri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                context.startActivity(Intent.createChooser(share, "Share See vs. Take"))
+                context.startActivity(Intent.createChooser(share, resources.getString(R.string.ui_share_see_vs_take)))
             }
         }
     }
@@ -439,7 +447,7 @@ fun LabEditorScreen(
         ) {
             TactileIconButton(
                 icon = SightlineIcons.ArrowBack,
-                contentDescription = "Save & Close",
+                contentDescription = stringResource(R.string.ui_save_close),
                 onClick = ::saveAndClose
             )
 
@@ -449,7 +457,7 @@ fun LabEditorScreen(
             ) {
                 TactileIconButton(
                     icon = SightlineIcons.Undo,
-                    contentDescription = "Undo",
+                    contentDescription = stringResource(R.string.ui_undo),
                     enabled = undoStack.isNotEmpty(),
                     onClick = {
                         redoStack.add(recipe)
@@ -458,7 +466,7 @@ fun LabEditorScreen(
                 )
                 TactileIconButton(
                     icon = SightlineIcons.Redo,
-                    contentDescription = "Redo",
+                    contentDescription = stringResource(R.string.ui_redo),
                     enabled = redoStack.isNotEmpty(),
                     onClick = {
                         undoStack.add(recipe)
@@ -479,11 +487,11 @@ fun LabEditorScreen(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.CompareSplit,
-                        contentDescription = "See vs Take",
+                        contentDescription = stringResource(R.string.ui_see_vs_take),
                         tint = SightlineColors.Ivory,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text("See/Take", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = SightlineColors.Ivory)
+                    Text(stringResource(R.string.ui_see_take), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = SightlineColors.Ivory)
                 }
                 Row(
                     modifier = Modifier
@@ -497,12 +505,12 @@ fun LabEditorScreen(
                 ) {
                     Icon(
                         imageVector = SightlineIcons.DownloadSave,
-                        contentDescription = "Save",
+                        contentDescription = stringResource(R.string.ui_save),
                         tint = if (isExporting) SightlineColors.WarmStone else SightlineColors.Obsidian,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isExporting) "Saving" else "Save",
+                        text = if (isExporting) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isExporting) SightlineColors.WarmStone else SightlineColors.Obsidian
@@ -551,15 +559,15 @@ fun LabEditorScreen(
                 val topNote = stripReport?.diagnostics?.firstOrNull()?.title
                 val deltaTag = if (stripReport != null && beforeScore != null) {
                     val d = stripReport.overallScore - beforeScore!!
-                    if (d > 0) " · +$d vs Scan" else ""
+                    if (d > 0) " " + stringResource(R.string.score_gain, d) else ""
                 } else {
                     ""
                 }
                 Text(
                     text = when {
-                        stripReport == null -> "Scoring composition, light & sharpness…"
-                        topNote != null -> "${stripReport.tierLabel}$deltaTag · $topNote"
-                        else -> "${stripReport.tierLabel}$deltaTag · Tap for critique"
+                        stripReport == null -> stringResource(R.string.scoring_progress)
+                        topNote != null -> "${displayText(stripReport.tierLabel)}$deltaTag · ${displayText(topNote)}"
+                        else -> stringResource(R.string.tap_critique, displayText(stripReport.tierLabel), deltaTag)
                     },
                     fontSize = 11.5.sp,
                     color = SightlineColors.Ivory,
@@ -585,12 +593,12 @@ fun LabEditorScreen(
                     ) {
                         Icon(
                             imageVector = SightlineIcons.Sparkles,
-                            contentDescription = "Auto-Fix",
+                            contentDescription = stringResource(R.string.auto_fix),
                             tint = SightlineColors.Obsidian,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
-                            text = "Auto-Fix",
+                            text = stringResource(R.string.auto_fix),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SightlineColors.Obsidian
@@ -599,7 +607,7 @@ fun LabEditorScreen(
                 }
                 if (stripReport != null) {
                     Text(
-                        text = "Details ›",
+                        text = stringResource(R.string.ui_details),
                         style = SightlineTypography.monoMeta(10.sp, SightlineColors.WarmStone, FontWeight.SemiBold)
                     )
                 }
@@ -724,7 +732,7 @@ fun LabEditorScreen(
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "DRAG PHOTO TO PLACE LIGHT LEAK",
+                                text = stringResource(R.string.ui_drag_photo_to_place_light_leak),
                                 style = SightlineTypography.monoMeta(9.sp, SightlineColors.FilmAmber, FontWeight.SemiBold)
                             )
                         }
@@ -865,7 +873,7 @@ fun LabEditorScreen(
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "ORIGINAL",
+                        text = stringResource(R.string.ui_original),
                         style = SightlineTypography.monoMeta(10.5.sp, SightlineColors.FilmAmber, FontWeight.Bold)
                     )
                 }
@@ -897,12 +905,12 @@ fun LabEditorScreen(
                 ) {
                     Icon(
                         imageVector = tab.icon,
-                        contentDescription = tab.label,
+                        contentDescription = displayText(tab.label),
                         tint = if (selected) SightlineColors.FilmAmber else SightlineColors.WarmStone,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
-                        text = tab.label,
+                        text = displayText(tab.label),
                         fontSize = 10.5.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (selected) SightlineColors.Ivory else SightlineColors.WarmStone
@@ -976,17 +984,17 @@ fun LabEditorScreen(
                                 ) {
                                     Icon(
                                         imageVector = SightlineIcons.Sliders,
-                                        contentDescription = "Edit Look Sliders",
+                                        contentDescription = stringResource(R.string.ui_edit_look_sliders),
                                         tint = SightlineColors.FilmAmber,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "EDIT",
+                                        text = stringResource(R.string.ui_edit),
                                         style = SightlineTypography.monoMeta(10.sp, SightlineColors.FilmAmber, FontWeight.Bold)
                                     )
                                     Text(
-                                        text = "Sliders",
+                                        text = stringResource(R.string.ui_sliders),
                                         fontSize = 10.sp,
                                         color = SightlineColors.Ivory
                                     )
@@ -1010,7 +1018,7 @@ fun LabEditorScreen(
                             ) {
                                 Icon(
                                     imageVector = SightlineIcons.PlusImport,
-                                    contentDescription = "Import .cube LUT",
+                                    contentDescription = stringResource(R.string.ui_import_cube_lut),
                                     tint = SightlineColors.FilmAmber,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -1020,7 +1028,7 @@ fun LabEditorScreen(
                                     style = SightlineTypography.monoMeta(10.sp, SightlineColors.Ivory, FontWeight.Bold)
                                 )
                                 Text(
-                                    text = "Import",
+                                    text = stringResource(R.string.ui_import),
                                     fontSize = 10.sp,
                                     color = SightlineColors.WarmStone
                                 )
@@ -1041,7 +1049,7 @@ fun LabEditorScreen(
                             ) {
                                 Icon(
                                     imageVector = SightlineIcons.ExportUp,
-                                    contentDescription = "Export .cube LUT",
+                                    contentDescription = stringResource(R.string.ui_export_cube_lut),
                                     tint = SightlineColors.Ivory,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -1051,7 +1059,7 @@ fun LabEditorScreen(
                                     style = SightlineTypography.monoMeta(10.sp, SightlineColors.Ivory, FontWeight.Bold)
                                 )
                                 Text(
-                                    text = "Export",
+                                    text = stringResource(R.string.ui_export),
                                     fontSize = 10.sp,
                                     color = SightlineColors.WarmStone
                                 )
@@ -1059,7 +1067,7 @@ fun LabEditorScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         PrecisionDialSlider(
-                            label = "Look Strength",
+                            label = stringResource(R.string.ui_look_strength),
                             value = recipe.adjustments.lookIntensity,
                             range = 0f..1f,
                             defaultValue = 1f,
@@ -1076,51 +1084,51 @@ fun LabEditorScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        PrecisionDialSlider("Exposure", adj.exposure, -2f..2f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_exposure), adj.exposure, -2f..2f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(exposure = it)))
                         }
-                        PrecisionDialSlider("Contrast", adj.contrast, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_contrast), adj.contrast, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(contrast = it)))
                         }
-                        PrecisionDialSlider("Highlights", adj.highlights, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_highlights), adj.highlights, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(highlights = it)))
                         }
-                        PrecisionDialSlider("Shadows", adj.shadows, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_shadows), adj.shadows, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(shadows = it)))
                         }
-                        PrecisionDialSlider("Whites", adj.whites, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_whites), adj.whites, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(whites = it)))
                         }
-                        PrecisionDialSlider("Blacks", adj.blacks, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_blacks), adj.blacks, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(blacks = it)))
                         }
-                        PrecisionDialSlider("Temp", adj.temperature, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_temp), adj.temperature, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(temperature = it)))
                         }
-                        PrecisionDialSlider("Tint", adj.tint, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_tint), adj.tint, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(tint = it)))
                         }
-                        PrecisionDialSlider("Vibrance", adj.vibrance, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_vibrance), adj.vibrance, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(vibrance = it)))
                         }
-                        PrecisionDialSlider("Saturation", adj.saturation, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_saturation), adj.saturation, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(saturation = it)))
                         }
-                        PrecisionDialSlider("Fade", adj.fade, 0f..1f, defaultValue = 0f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_fade), adj.fade, 0f..1f, defaultValue = 0f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(fade = it)))
                         }
-                        PrecisionDialSlider("Sharpen", adj.sharpen, 0f..1f, defaultValue = 0f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_sharpen), adj.sharpen, 0f..1f, defaultValue = 0f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(sharpen = it)))
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("3-WAY COLOR GRADING", style = SightlineTypography.labelCaps(10.sp))
+                        Text(stringResource(R.string.ui_3_way_color_grading), style = SightlineTypography.labelCaps(10.sp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("Shadows", "Midtones", "Highlights").forEachIndexed { idx, label ->
+                            listOf(stringResource(R.string.ui_shadows), stringResource(R.string.ui_midtones), stringResource(R.string.ui_highlights)).forEachIndexed { idx, label ->
                                 val sel = idx == selectedGradeZone
                                 Box(
                                     modifier = Modifier
@@ -1170,13 +1178,13 @@ fun LabEditorScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 PrecisionDialSlider(
-                                    label = "Luminance",
+                                    label = stringResource(R.string.ui_luminance),
                                     value = activeWheel.lum,
                                     range = -0.5f..0.5f,
                                     defaultValue = 0f
                                 ) { updateWheel(activeWheel.copy(lum = it)) }
                                 PrecisionDialSlider(
-                                    label = "Balance",
+                                    label = stringResource(R.string.ui_balance),
                                     value = adj.gradeBalance,
                                     range = -1f..1f,
                                     defaultValue = 0f
@@ -1185,7 +1193,7 @@ fun LabEditorScreen(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("HSL COLOR MIXER", style = SightlineTypography.labelCaps(10.sp))
+                        Text(stringResource(R.string.ui_hsl_color_mixer), style = SightlineTypography.labelCaps(10.sp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -1215,7 +1223,7 @@ fun LabEditorScreen(
                                             .background(dotColor)
                                     )
                                     Text(
-                                        text = band.label,
+                                        text = displayText(band.label),
                                         fontSize = 11.sp,
                                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (sel) SightlineColors.Ivory else SightlineColors.WarmStone
@@ -1228,28 +1236,28 @@ fun LabEditorScreen(
                             val list = adj.hsl.toMutableList().apply { set(selectedHslBand, nextBand) }
                             pushEdit(recipe.copy(adjustments = adj.copy(hsl = list)))
                         }
-                        PrecisionDialSlider("Hue", bandAdj.hueShift, -1f..1f) { updateBand(bandAdj.copy(hueShift = it)) }
-                        PrecisionDialSlider("Sat", bandAdj.satDelta, -1f..1f) { updateBand(bandAdj.copy(satDelta = it)) }
-                        PrecisionDialSlider("Lum", bandAdj.lumDelta, -1f..1f) { updateBand(bandAdj.copy(lumDelta = it)) }
+                        PrecisionDialSlider(stringResource(R.string.ui_hue), bandAdj.hueShift, -1f..1f) { updateBand(bandAdj.copy(hueShift = it)) }
+                        PrecisionDialSlider(stringResource(R.string.ui_sat), bandAdj.satDelta, -1f..1f) { updateBand(bandAdj.copy(satDelta = it)) }
+                        PrecisionDialSlider(stringResource(R.string.ui_lum), bandAdj.lumDelta, -1f..1f) { updateBand(bandAdj.copy(lumDelta = it)) }
 
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("CAMERA CALIBRATION", style = SightlineTypography.labelCaps(10.sp))
-                        PrecisionDialSlider("Red Primary Hue", adj.calRedHue, -1f..1f, defaultValue = 0f) {
+                        Text(stringResource(R.string.ui_camera_calibration), style = SightlineTypography.labelCaps(10.sp))
+                        PrecisionDialSlider(stringResource(R.string.ui_red_primary_hue), adj.calRedHue, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calRedHue = it)))
                         }
-                        PrecisionDialSlider("Red Primary Sat", adj.calRedSat, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_red_primary_sat), adj.calRedSat, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calRedSat = it)))
                         }
-                        PrecisionDialSlider("Green Primary Hue", adj.calGreenHue, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_green_primary_hue), adj.calGreenHue, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calGreenHue = it)))
                         }
-                        PrecisionDialSlider("Green Primary Sat", adj.calGreenSat, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_green_primary_sat), adj.calGreenSat, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calGreenSat = it)))
                         }
-                        PrecisionDialSlider("Blue Primary Hue", adj.calBlueHue, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_blue_primary_hue), adj.calBlueHue, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calBlueHue = it)))
                         }
-                        PrecisionDialSlider("Blue Primary Sat", adj.calBlueSat, -1f..1f, defaultValue = 0f) {
+                        PrecisionDialSlider(stringResource(R.string.ui_blue_primary_sat), adj.calBlueSat, -1f..1f, defaultValue = 0f) {
                             pushEdit(recipe.copy(adjustments = adj.copy(calBlueSat = it)))
                         }
                     }
@@ -1278,7 +1286,7 @@ fun LabEditorScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "OPTICAL & EMULSION FX",
+                                text = stringResource(R.string.ui_optical_emulsion_fx),
                                 style = SightlineTypography.labelCaps(10.sp)
                             )
                             Box(
@@ -1292,49 +1300,49 @@ fun LabEditorScreen(
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "Randomize Seed #${recipe.seed % 1000}",
+                                    text = stringResource(R.string.random_seed, recipe.seed % 1000),
                                     style = SightlineTypography.monoMeta(9.5.sp, SightlineColors.FilmAmber, FontWeight.SemiBold)
                                 )
                             }
                         }
-                        PrecisionDialSlider("Film Grain", adj.grain, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_film_grain), adj.grain, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(grain = it)))
                         }
-                        PrecisionDialSlider("Grain Size", adj.grainSize, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_grain_size), adj.grainSize, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(grainSize = it)))
                         }
-                        PrecisionDialSlider("Halation", adj.halation, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_halation), adj.halation, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(halation = it)))
                         }
-                        PrecisionDialSlider("Halation Radius", adj.halationRadius, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_halation_radius), adj.halationRadius, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(halationRadius = it)))
                         }
-                        PrecisionDialSlider("Bloom", adj.bloom, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_bloom), adj.bloom, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(bloom = it)))
                         }
-                        PrecisionDialSlider("Light Leak (Drag Photo)", adj.lightLeak, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_light_leak_drag_photo), adj.lightLeak, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(lightLeak = it)))
                         }
                         if (adj.lightLeak > 0.01f) {
-                            PrecisionDialSlider("Leak Warmth", adj.leakWarmth, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                            PrecisionDialSlider(stringResource(R.string.ui_leak_warmth), adj.leakWarmth, 0f..1f, defaultValue = 0.5f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                                 pushEdit(recipe.copy(adjustments = adj.copy(leakWarmth = it)))
                             }
                         }
-                        PrecisionDialSlider("Dust & Scratches", adj.dustScratches, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_dust_scratches), adj.dustScratches, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(dustScratches = it)))
                         }
-                        PrecisionDialSlider("Motion Blur", adj.motionBlur, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_motion_blur), adj.motionBlur, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(motionBlur = it)))
                         }
                         if (adj.motionBlur > 0.01f) {
-                            PrecisionDialSlider("Motion Angle", adj.motionAngleDeg, 0f..180f, defaultValue = 16f, formatValue = { "${it.roundToInt()}°" }) {
+                            PrecisionDialSlider(stringResource(R.string.ui_motion_angle), adj.motionAngleDeg, 0f..180f, defaultValue = 16f, formatValue = { "${it.roundToInt()}°" }) {
                                 pushEdit(recipe.copy(adjustments = adj.copy(motionAngleDeg = it)))
                             }
                         }
-                        PrecisionDialSlider("Aberration", adj.aberration, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_aberration), adj.aberration, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(aberration = it)))
                         }
-                        PrecisionDialSlider("Vignette", adj.vignette, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
+                        PrecisionDialSlider(stringResource(R.string.ui_vignette), adj.vignette, 0f..1f, formatValue = { "${(it * 100).roundToInt()}%" }) {
                             pushEdit(recipe.copy(adjustments = adj.copy(vignette = it)))
                         }
                     }
@@ -1362,7 +1370,7 @@ fun LabEditorScreen(
                             }
                         }
                         PrecisionDialSlider(
-                            label = "Border Thickness",
+                            label = stringResource(R.string.ui_border_thickness),
                             value = recipe.borderSize,
                             range = 0.4f..1.8f,
                             defaultValue = 1.0f,
@@ -1371,7 +1379,7 @@ fun LabEditorScreen(
                             pushEdit(recipe.copy(borderSize = v))
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("PRINT CAPTION & TYPOGRAPHY", style = SightlineTypography.labelCaps(9.5.sp))
+                            Text(stringResource(R.string.ui_print_caption_typography), style = SightlineTypography.labelCaps(9.5.sp))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1382,7 +1390,7 @@ fun LabEditorScreen(
                             ) {
                                 if (recipe.captionText.isEmpty()) {
                                     Text(
-                                        text = "Add editorial caption (e.g. Cairo · 35mm)",
+                                        text = stringResource(R.string.ui_add_editorial_caption_e_g_cairo_35mm),
                                         fontSize = 12.sp,
                                         color = SightlineColors.WarmStone.copy(alpha = 0.7f)
                                     )
@@ -1425,7 +1433,7 @@ fun LabEditorScreen(
                                             .padding(horizontal = 10.dp, vertical = 5.dp)
                                     ) {
                                         Text(
-                                            text = font.label,
+                                            text = displayText(font.label),
                                             fontSize = 10.5.sp,
                                             fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
                                             color = if (sel) SightlineColors.Obsidian else SightlineColors.Ivory
@@ -1445,7 +1453,7 @@ fun LabEditorScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text("EXIF METADATA", style = SightlineTypography.labelCaps(9.5.sp))
+                                Text(stringResource(R.string.ui_exif_metadata), style = SightlineTypography.labelCaps(9.5.sp))
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "${exifSummary.formatCameraLine()} · ${exifSummary.formatSpecsLine()}",
@@ -1511,7 +1519,7 @@ private fun LookThumbnailCard(
             if (swatch != null) {
                 Image(
                     bitmap = swatch,
-                    contentDescription = preset.label,
+                    contentDescription = displayText(preset.label),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1546,7 +1554,7 @@ private fun LookThumbnailCard(
         }
         Spacer(modifier = Modifier.height(5.dp))
         Text(
-            text = preset.label,
+            text = displayText(preset.label),
             fontSize = 10.5.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (selected) SightlineColors.FilmAmber else SightlineColors.Ivory,
@@ -1652,7 +1660,7 @@ private fun BorderMiniCard(
             }
         }
         Text(
-            text = style.label,
+            text = displayText(style.label),
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (selected) SightlineColors.FilmAmber else SightlineColors.Ivory,

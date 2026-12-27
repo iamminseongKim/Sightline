@@ -1,9 +1,5 @@
 package com.sightline.app.camera
 
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalConfiguration
-import com.sightline.app.R
-import com.sightline.app.ui.coachHeadline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,14 +15,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 import com.sightline.app.domain.CoachStatus
 import com.sightline.app.domain.CoachingInstruction
 import com.sightline.app.domain.CompositionRule
+import com.sightline.app.ui.coachHeadline
 import com.sightline.app.ui.components.TactileIconButton
+import com.sightline.app.ui.displayText
 import com.sightline.app.ui.icons.SightlineIcons
 import com.sightline.app.ui.theme.SightlineColors
 import com.sightline.app.ui.theme.SightlineTypography
@@ -170,7 +171,7 @@ internal fun ProCameraQuickControlsBar(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             val baseTelemetry = telemetry.formatExposureLine(effectiveFocal35).ifEmpty { "${effectiveFocal35}mm · AUTO" }
-            val telemetryText = if (isDigitalCrop) "$baseTelemetry DIG" else baseTelemetry
+            val telemetryText = displayText(baseTelemetry) + if (isDigitalCrop) " " + displayText("DIG") else ""
             Text(
                 text = telemetryText,
                 style = SightlineTypography.monoMeta(10.sp, SightlineColors.WarmStone, FontWeight.Medium),
@@ -201,7 +202,7 @@ internal fun ProCameraQuickControlsBar(
                 onClick = onCycleAspect
             )
             QuickInstrumentPill(
-                text = if (showGuideLines) activeRule.shortLabel else stringResource(R.string.grid_off),
+                text = if (showGuideLines) displayText(activeRule.shortLabel) else stringResource(R.string.grid_off),
                 active = showGuideLines,
                 onClick = onCycleGrid
             )

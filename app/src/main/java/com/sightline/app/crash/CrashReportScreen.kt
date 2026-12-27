@@ -28,10 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sightline.app.R
 
 /**
  * Deliberately plain (no app theme, no camera, no shared state) so it can still render
@@ -49,14 +51,14 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
             .padding(16.dp)
     ) {
         Text(
-            "Sightline closed unexpectedly",
+            stringResource(R.string.ui_sightline_closed_unexpectedly),
             color = Color(0xFFF4F1EA),
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Copy or share this report and send it to the developer. It stays on your phone otherwise.",
+            stringResource(R.string.crash_report_hint),
             color = Color(0xFF9C968B),
             fontSize = 13.sp
         )
@@ -88,13 +90,13 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
                 contentColor = Color(0xFF090908)
             )
             Button(onClick = { copy(context, report) }, colors = amber, modifier = Modifier.weight(1f)) {
-                Text("Copy")
+                Text(stringResource(R.string.ui_copy))
             }
             Button(onClick = { share(context, report) }, colors = amber, modifier = Modifier.weight(1f)) {
-                Text("Share")
+                Text(stringResource(R.string.ui_share))
             }
             OutlinedButton(onClick = onContinue, modifier = Modifier.weight(1f)) {
-                Text("Open app", color = Color(0xFFF4F1EA))
+                Text(stringResource(R.string.ui_open_app), color = Color(0xFFF4F1EA))
             }
         }
     }
@@ -102,15 +104,15 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
 
 private fun copy(context: Context, report: String) {
     val cm = context.getSystemService(ClipboardManager::class.java) ?: return
-    cm.setPrimaryClip(ClipData.newPlainText("Sightline crash report", report))
-    Toast.makeText(context, "Crash report copied", Toast.LENGTH_SHORT).show()
+    cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.ui_sightline_crash_report), report))
+    Toast.makeText(context, context.getString(R.string.ui_crash_report_copied), Toast.LENGTH_SHORT).show()
 }
 
 private fun share(context: Context, report: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Sightline crash report")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.ui_sightline_crash_report))
         putExtra(Intent.EXTRA_TEXT, report)
     }
-    context.startActivity(Intent.createChooser(send, "Share crash report"))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.ui_share_crash_report)))
 }
