@@ -263,6 +263,15 @@ enum class AspectPreset(val label: String, val bounds: ViewfinderBounds) {
     FULL("Full", ViewfinderBounds.FULL_SCREEN)
 }
 
+enum class OverlayInstagramPreset(val aspectLabel: String) {
+    NONE(""),
+    PORTRAIT("4:5"),
+    FULL_BODY("3:4"),
+    CAFE("1:1"),
+    STORY("9:16"),
+    REEL("9:16")
+}
+
 data class OverlayState(
     val isOverlayRunning: Boolean = false,
     val coachMode: CoachMode = CoachMode.AUTO,
@@ -290,6 +299,7 @@ data class OverlayState(
     val activeManualFrame: ManualFrameTarget? = null,
     val pendingHuntNonce: Int = 0,
     val activePoseId: String? = null,
+    val fullBodyCoachEnabled: Boolean = false,
     val poseOpacity: Float = 0.45f,
     val poseTransform: PoseTransform = PoseTransform(),
     val poseResult: PoseMatchResult? = null,
@@ -300,5 +310,7 @@ data class OverlayState(
     val userLockedRule: Boolean = false,
     val ghostMode: Boolean = true,
     val showXPanMatte: Boolean = false,
-    val autoZoomEnabled: Boolean = false
+    val autoZoomEnabled: Boolean = false,
+    val overlayInstagramPreset: OverlayInstagramPreset = OverlayInstagramPreset.NONE,
+    val isFrontCamera: Boolean = false
 )

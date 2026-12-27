@@ -14,6 +14,7 @@ internal fun coachHeadline(text: String, language: String): String {
             "Hold steady", "Hold steady…" -> "그대로 유지하세요"
             "Move closer" -> "더 가까이 가세요"
             "Step back" -> "뒤로 물러나세요"
+            "Step one pace back" -> "한 걸음 뒤로 가세요"
             "Step back slightly" -> "조금 뒤로 가세요"
             "Take the shot", "take shot" -> "지금 찍으세요"
             "Tilt up", "tilt up" -> "위로 기울이세요"

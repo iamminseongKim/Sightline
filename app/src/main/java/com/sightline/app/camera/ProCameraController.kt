@@ -936,7 +936,11 @@ class ProCameraController(
                     cropBitmap = uprightBmp,
                     cropLuma = cachedUprightLuma,
                     cropPixels = cachedUprightPixels,
-                    currentState = latestOverlayState.copy(aiSuggestEnabled = true, autoFitViewfinder = false),
+                    currentState = latestOverlayState.copy(
+                        aiSuggestEnabled = true,
+                        autoFitViewfinder = false,
+                        isFrontCamera = mirrorHoriz
+                    ),
                     pendingPinPoint = pin,
                     repinDirectedPoint = repin,
                     selectedHuntCandidate = selectedHunt,

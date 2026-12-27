@@ -26,6 +26,42 @@ class FramingCoachEngineTest {
     }
 
     @Test
+    fun `portrait slightly right of center targets right third without left bias`() {
+        val coach = FramingCoachEngine()
+        val centeredFace = NormalizedBox(left = 0.42f, top = 0.22f, right = 0.58f, bottom = 0.54f)
+        val first = coach.evaluate(
+            coachMode = CoachMode.PORTRAIT,
+            scene = SceneFeatures(faces = listOf(centeredFace)),
+            horizonTiltDegrees = 0f
+        )
+        assertNotNull(first.targetPoint)
+        assertEquals(2f / 3f, first.targetPoint!!.x, 0.01f)
+
+        val rightFace = NormalizedBox(left = 0.46f, top = 0.22f, right = 0.62f, bottom = 0.54f)
+        val second = coach.evaluate(
+            coachMode = CoachMode.PORTRAIT,
+            scene = SceneFeatures(faces = listOf(rightFace)),
+            horizonTiltDegrees = 0f
+        )
+        assertNotNull(second.targetPoint)
+        assertEquals(2f / 3f, second.targetPoint!!.x, 0.01f)
+    }
+
+    @Test
+    fun `front camera selfie locks when face is centered at eye level`() {
+        val coach = FramingCoachEngine()
+        val centeredFace = NormalizedBox(left = 0.42f, top = 0.22f, right = 0.58f, bottom = 0.54f)
+        val result = coach.evaluate(
+            coachMode = CoachMode.PORTRAIT,
+            scene = SceneFeatures(faces = listOf(centeredFace)),
+            horizonTiltDegrees = 0f,
+            isFrontCamera = true
+        )
+        assertEquals(CoachStatus.LOCKED, result.status)
+        assertEquals(0.5f, result.targetPoint!!.x, 0.01f)
+    }
+
+    @Test
     fun `portrait face too close to top edge coaches headroom`() {
         val coach = FramingCoachEngine()
         val face = NormalizedBox(left = 0.26f, top = 0.02f, right = 0.42f, bottom = 0.32f)

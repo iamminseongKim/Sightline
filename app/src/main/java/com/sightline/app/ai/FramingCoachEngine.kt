@@ -74,7 +74,8 @@ class FramingCoachEngine {
         isPatchTrackerActive: Boolean = false,
         activeManualFrame: ManualFrameTarget? = null,
         huntRecommendation: HuntRecommendation? = null,
-        poseResult: PoseMatchResult? = null
+        poseResult: PoseMatchResult? = null,
+        isFrontCamera: Boolean = false
     ): CoachingInstruction {
         if (clearPinNonce != lastClearPinNonce) {
             clearTracking()
@@ -130,7 +131,7 @@ class FramingCoachEngine {
         }
 
         return when (activeMode) {
-            CoachMode.PORTRAIT -> coachPortrait(scene, horizonTiltDegrees, pinnedPatchBox, isPatchTrackerActive)
+            CoachMode.PORTRAIT -> coachPortrait(scene, horizonTiltDegrees, pinnedPatchBox, isPatchTrackerActive, isFrontCamera)
             CoachMode.LANDSCAPE -> coachLandscape(scene, horizonTiltDegrees)
             CoachMode.CENTER -> coachCenter(scene, horizonTiltDegrees, pinnedPatchBox, isPatchTrackerActive)
             CoachMode.POSE -> coachPose(scene, horizonTiltDegrees, poseResult)
@@ -440,7 +441,8 @@ class FramingCoachEngine {
         scene: SceneFeatures,
         tilt: Float,
         pinnedPatchBox: NormalizedBox?,
-        isPatchTrackerActive: Boolean
+        isPatchTrackerActive: Boolean,
+        isFrontCamera: Boolean = false
     ): CoachingInstruction {
         val face = resolveStickyCandidate(scene.faces, asFace = true, pinnedPatchBox = pinnedPatchBox, isPatchTrackerActive = isPatchTrackerActive)
         if (face == null) {
@@ -458,10 +460,20 @@ class FramingCoachEngine {
         val (sx, sy) = smoothSubject(face.centerX, face.eyeLineY)
         val faceHeight = (face.bottom - face.top).coerceIn(0.01f, 1f)
 
-        val targets = listOf(
-            NormPoint(1f / 3f, 1f / 3f),
-            NormPoint(2f / 3f, 1f / 3f)
-        )
+        // Front camera (selfie) naturally allows centered eye-level framing alongside rule-of-thirds.
+        // Rear camera (shooting someone else) prioritizes rule-of-thirds left/right intersections.
+        val targets = if (isFrontCamera) {
+            listOf(
+                NormPoint(1f / 3f, 1f / 3f),
+                NormPoint(0.5f, 1f / 3f),
+                NormPoint(2f / 3f, 1f / 3f)
+            )
+        } else {
+            listOf(
+                NormPoint(1f / 3f, 1f / 3f),
+                NormPoint(2f / 3f, 1f / 3f)
+            )
+        }
         val target = selectStickyTarget(sx, sy, targets)
 
         val dist = hypot((target.x - sx).toDouble(), (target.y - sy).toDouble()).toFloat()
@@ -666,8 +678,18 @@ class FramingCoachEngine {
     }
 
     private fun selectStickyTarget(sx: Float, sy: Float, candidates: List<NormPoint>): NormPoint {
-        val best = candidates.minByOrNull { hypot((it.x - sx).toDouble(), (it.y - sy).toDouble()) }
+        val preferRight = sx >= 0.5f
+        val minDist = candidates.minOfOrNull { hypot((it.x - sx).toDouble(), (it.y - sy).toDouble()) }
             ?: return NormPoint(1f / 3f, 1f / 3f)
+        // Treat near-ties (including 1/3f vs 2/3f float rounding around x=0.5) symmetrically.
+        val tied = candidates.filter {
+            hypot((it.x - sx).toDouble(), (it.y - sy).toDouble()) <= minDist + 0.01
+        }
+        val best = if (preferRight) {
+            tied.maxByOrNull { it.x } ?: candidates.first()
+        } else {
+            tied.minByOrNull { it.x } ?: candidates.first()
+        }
         val current = lockedTargetPoint
         if (current == null || current !in candidates) {
             lockedTargetPoint = best
@@ -675,7 +697,7 @@ class FramingCoachEngine {
         }
         val currentDist = hypot((current.x - sx).toDouble(), (current.y - sy).toDouble()).toFloat()
         val bestDist = hypot((best.x - sx).toDouble(), (best.y - sy).toDouble()).toFloat()
-        return if (best != current && bestDist + 0.12f < currentDist) {
+        return if (best != current && bestDist + 0.04f < currentDist) {
             lockedTargetPoint = best
             best
         } else {

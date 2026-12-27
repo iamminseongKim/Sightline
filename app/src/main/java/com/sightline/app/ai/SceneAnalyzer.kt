@@ -74,6 +74,7 @@ class SceneAnalyzer {
     private var poseDetector: PoseDetector? = null
     private var selfieSegmenter: Segmenter? = null
     private val coach = FramingCoachEngine()
+    private val fullBodyCoach = FullBodyFramingCoach()
     private val patchTracker = PatchSubjectTracker()
     private val boundsSmoother = ViewfinderBoundsSmoother()
 
@@ -123,6 +124,7 @@ class SceneAnalyzer {
             imageLabeler = ImageLabeling.getClient(labelOpts)
         }
         coach.reset()
+        fullBodyCoach.reset()
         patchTracker.clear()
         boundsSmoother.reset()
         frameCounter = 0
@@ -159,6 +161,7 @@ class SceneAnalyzer {
         hudScratch = null
         sparePixels.set(null)
         coach.reset()
+        fullBodyCoach.reset()
         patchTracker.clear()
         boundsSmoother.reset()
         lastHuntNonce = 0
@@ -290,7 +293,9 @@ class SceneAnalyzer {
         )
         hudScratch = uprightMask
 
-        val needsPose = currentState.coachMode == CoachMode.POSE || currentState.activePoseId != null
+        val poseModeActive = currentState.coachMode == CoachMode.POSE || currentState.activePoseId != null
+        val fullBodyActive = currentState.fullBodyCoachEnabled && !poseModeActive
+        val needsPose = poseModeActive || currentState.fullBodyCoachEnabled
         val activePoseDetector = if (needsPose) ensurePoseDetector() else null
 
         val inputImage = InputImage.fromBitmap(cropBitmap, mlKitRot)
@@ -474,13 +479,13 @@ class SceneAnalyzer {
             }
         }
 
-        val poseSuggestions = if (needsPose) {
+        val poseSuggestions = if (poseModeActive) {
             PoseSceneSuggester.suggest(sceneFeatures)
         } else {
             emptyList()
         }
 
-        val poseResult = if (needsPose) {
+        val poseResult = if (poseModeActive) {
             val template = PoseCatalog.byId(currentState.activePoseId) ?: PoseCatalog.ALL.first()
             val (detectedJoints, confidences) = extractNormalizedPose(poseDetection, uprightW, uprightH)
             PoseAlignmentScorer.score(detectedJoints, template, confidences, currentState.poseTransform)
@@ -488,26 +493,44 @@ class SceneAnalyzer {
             null
         }
 
-        val baseCoaching = if (isHuntDeferred) {
-            CoachingInstruction(
+        val baseCoaching = when {
+            isHuntDeferred -> CoachingInstruction(
                 status = CoachStatus.ADJUST,
                 headline = "Hold still to scan…",
                 modeTag = "Hunt",
                 suggestedRule = currentState.activeRule
             )
-        } else {
-            coach.evaluate(
-                coachMode = currentState.coachMode,
-                scene = sceneFeatures,
-                horizonTiltDegrees = currentState.horizonTiltDegrees,
-                pendingPinPoint = uprightTap,
-                clearPinNonce = currentState.clearPinNonce,
-                pinnedPatchBox = trackedPatchUpright,
-                isPatchTrackerActive = patchTracker.isActive,
-                activeManualFrame = currentState.activeManualFrame,
-                huntRecommendation = huntRec,
-                poseResult = poseResult
-            )
+            fullBodyActive -> {
+                val (rawJoints, confidences) = extractNormalizedPose(
+                    pose = poseDetection,
+                    uprightW = uprightW,
+                    uprightH = uprightH,
+                    clampToFrame = false
+                )
+                fullBodyCoach.evaluate(
+                    joints = rawJoints,
+                    confidences = confidences,
+                    horizonTiltDegrees = currentState.horizonTiltDegrees,
+                    sourceAspect = uprightW.toFloat() / max(1, uprightH).toFloat(),
+                    targetAspect = FullBodyFramingCoach.TARGET_ASPECT
+                )
+            }
+            else -> {
+                fullBodyCoach.reset()
+                coach.evaluate(
+                    coachMode = currentState.coachMode,
+                    scene = sceneFeatures,
+                    horizonTiltDegrees = currentState.horizonTiltDegrees,
+                    pendingPinPoint = uprightTap,
+                    clearPinNonce = currentState.clearPinNonce,
+                    pinnedPatchBox = trackedPatchUpright,
+                    isPatchTrackerActive = patchTracker.isActive,
+                    activeManualFrame = currentState.activeManualFrame,
+                    huntRecommendation = huntRec,
+                    poseResult = poseResult,
+                    isFrontCamera = currentState.isFrontCamera
+                )
+            }
         }
 
         // Attach calibrated System-1 shot score & subtle lighting/clutter warning (0 ms blocking!)
@@ -709,7 +732,8 @@ class SceneAnalyzer {
     private fun extractNormalizedPose(
         pose: Pose?,
         uprightW: Int,
-        uprightH: Int
+        uprightH: Int,
+        clampToFrame: Boolean = true
     ): Pair<Map<PoseJoint, NormPoint>, Map<PoseJoint, Float>> {
         if (pose == null) return emptyMap<PoseJoint, NormPoint>() to emptyMap()
         val mapping = listOf(
@@ -733,9 +757,11 @@ class SceneAnalyzer {
         val h = max(1, uprightH).toFloat()
         for ((mlType, joint) in mapping) {
             val lm = pose.getPoseLandmark(mlType) ?: continue
+            val nx = lm.position.x / w
+            val ny = lm.position.y / h
             pts[joint] = NormPoint(
-                x = (lm.position.x / w).coerceIn(0f, 1f),
-                y = (lm.position.y / h).coerceIn(0f, 1f)
+                x = if (clampToFrame) nx.coerceIn(0f, 1f) else nx,
+                y = if (clampToFrame) ny.coerceIn(0f, 1f) else ny
             )
             confs[joint] = lm.inFrameLikelihood
         }
